@@ -17,11 +17,15 @@ const heebo = Heebo({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://n-menashe.com";
+
 export const metadata: Metadata = {
   title: {
     default: "N-MENASHE — תורה, זמנים וקהילה",
     template: "%s | N-MENASHE",
   },
+  metadataBase: new URL(siteUrl),
   description:
     "זמני היום, התנ״ך השלם, שיעורים וקהילה של לומדים — בית של תורה, תפילה וקהילה.",
   openGraph: {
