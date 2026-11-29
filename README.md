@@ -11,11 +11,15 @@ before launch.
 
 ## Project structure
 
-- `app/` — App Router routes, layouts, and global styles. Public URLs come from this folder.
-- `components/` — shared shell and UI used across routes.
-- `lib/` — shared formatting, metadata, i18n, consent, and site configuration.
-- `features/` — feature-specific code grouped by domain: `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`.
-- `public/` — static assets.
+| Path | Purpose |
+| --- | --- |
+| `app/` | App Router routes, layouts, and global styles. Public URLs come from this folder. |
+| `components/` | Shared shell and UI used across routes. |
+| `lib/` | Shared formatting, metadata, i18n, consent, and site configuration. |
+| `features/` | Feature-specific code grouped by domain: `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`. |
+| `docs/archive/` | Historical notes that no longer describe the current app. |
+| `.github/workflows/` | CI checks for lint, tests, and the production build. |
+| `public/` | Static assets. |
 
 Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Footer` or `@/features/videos/lib/video-data`.
 
@@ -141,9 +145,11 @@ Supabase project:
    cp .env.example .env.local
    ```
 
+`NEXT_PUBLIC_SITE_URL` sets the canonical origin used by `metadataBase` and the
+generated Open Graph image. It defaults to `https://n-menashe.com`.
 
-If these values are missing, `/videos` shows a setup message and the rest of
-the site still works.
+If the Supabase values are missing, `/videos` shows a setup message and the rest
+of the site still works.
 
 ## Customising the template
 
