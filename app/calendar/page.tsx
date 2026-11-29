@@ -1,5 +1,5 @@
-import ZmanimTrainApp from "@/app/components/Zmanim/ZmanimTrainApp";
-import { pageMetadata } from "@/app/lib/metadata";
+import ZmanimTrainApp from "@/features/zmanim/components/ZmanimTrainApp";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Zmanim Train",

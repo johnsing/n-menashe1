@@ -40,6 +40,19 @@ A mobile-first Torah web app ("Heritage library & media"):
 Legacy `/videos/watch/youtube/:id` links 307-redirect to the canonical
 `/watch?v=<id>` URL.
 
+## Project structure
+
+| Path | Purpose |
+|---|---|
+| `app/` | App Router routes and route shell (`layout.tsx`, `globals.css`, error/loading/not-found) |
+| `components/` | Shared shell and UI (header, footer, consent, legal layout, providers) |
+| `lib/` | Shared formatting, metadata, i18n, consent, and site configuration |
+| `features/` | Feature code grouped by domain: `home`, `contact`, `library`, `qa`, `videos`, `zmanim` |
+| `public/` | Static assets |
+
+`@/*` resolves from the repository root, so shared imports are
+`@/components/...`, `@/lib/...`, and `@/features/...`.
+
 ## Health check (measured)
 
 | Check | Result |
@@ -76,7 +89,7 @@ Legacy `/videos/watch/youtube/:id` links 307-redirect to the canonical
 ## Issues found (ranked)
 
 ### 1. Hebrew date can be stale / hydration mismatch
-`app/components/Header/HebrewDate.tsx` used to compute the date in a `useState`
+`components/Header/HebrewDate.tsx` used to compute the date in a `useState`
 initializer. Statically prerendered pages froze the build-day date in the HTML;
 after midnight the client and server could disagree (hydration warning + stale
 flash), and it never updated if the app stayed open past midnight.
@@ -96,7 +109,7 @@ added, and `.env.example` documents the publishable-key and legacy anon-key
 variable names.
 
 ### 4. Q&A is browser-local only
-`app/qa/*` stores all questions, answers and votes in `localStorage`. Data is
+`features/qa/*` stores all questions, answers and votes in `localStorage`. Data is
 never shared between users, and `/qa/[id]` server-renders a "Loading…" state
 before hydration. A real community feed needs route handlers + a database.
 
@@ -117,7 +130,7 @@ MIT `LICENSE` file was added. CI is still missing.
   fully client-rendered
 
 ### 8. Security notes (low risk)
-The regex sanitizer in `app/utils/sefaria.ts` uses a narrow allowlist and a
+The regex sanitizer in `features/library/sefaria.ts` uses a narrow allowlist and a
 trusted source, so risk is small. A parser-based sanitizer
 (`sanitize-html`/DOMPurify) is more robust if sources ever change.
 
@@ -136,7 +149,7 @@ to `use cache` + `cacheLife`; `runtime`/`preferredRegion` are deprecated.
   a leather cover colour-matched to the book's spine, gilt "Start reading"
   action, Sefaria link, parchment chapter grid with 44px+ tap targets, and a
   previous/next book pager. Remains an SSG page (39 paths).
-- `app/lib/bookDesign.ts` added as the shared binding palette. Colours cycle
+- `features/library/bookDesign.ts` added as the shared binding palette. Colours cycle
   with the canon order (adjacent volumes always differ); spine height and width
   still vary deterministically by slug hash. It also exports `SECTION_HEBREW`
   for the book and chapter headers.
@@ -157,7 +170,7 @@ to `use cache` + `cacheLife`; `runtime`/`preferredRegion` are deprecated.
   verses with a numbered gutter, adjacent-portion pager, back-to-top link and
   Sefaria credit. Keeps the 24h ISR fetch, HTML sanitizing, 404 validation and
   all 54 SSG paths. Shared Chumash labels now live in
-  `app/data/parashat-data.ts`.
+  `features/library/data/parashat.ts`.
 - `app/globals.css`: replaced unused `.library-tabs`/`.library-tab` styles with
   the "Library bookcase" section, and added the "Book page (chapter list)",
   "Chapter reader", "Parashat index" and "Parashat reader" sections. Verified
@@ -202,12 +215,12 @@ to `use cache` + `cacheLife`; `runtime`/`preferredRegion` are deprecated.
   title links to `/watch`, the only page that loads a player. The hero
   video-count badge and all card iframes were removed, so no video loads or
   plays on `/videos`; a dashed empty state appears when the library has no
-  entries. The curated list lives in `app/videos/video-data.ts`. An **Add
+  entries. The curated list lives in `features/videos/lib/video-data.ts`. An **Add
   video** button opens an accessible dialog that accepts a YouTube **ID only**
   (full links are rejected with guidance), a required title, an optional
   **Name** (the speaker), and a required category (`Pasal-Ho` or `Numei-Ho`,
   defined once in `VIDEO_CATEGORIES`). Additions are validated and saved by
-  `app/videos/video-store.ts` to the shared Supabase `videos` table (`id`,
+  `features/videos/lib/video-store.ts` to the shared Supabase `videos` table (`id`,
   `title`, `speaker`, `category`, `created_at`), and
   every visitor sees them. The library shows a setup error if
   `NEXT_PUBLIC_SUPABASE_URL` or the publishable key is missing. Shared rows are
@@ -248,7 +261,7 @@ to `use cache` + `cacheLife`; `runtime`/`preferredRegion` are deprecated.
   headless Firefox left the player cued because its autoplay policy blocks
   audible start.
 - Embed permissions are trimmed to `picture-in-picture; fullscreen` in
-  `app/videos/video-data.ts`. `iframeAllow()` prepends `autoplay` for every
+  `features/videos/lib/video-data.ts`. `iframeAllow()` prepends `autoplay` for every
   browser except Firefox: Chromium and Safari need that delegation before the
   poster-click autoplay can start with sound, while Firefox does not implement
   the permission and logs `Skipping unsupported feature name “autoplay”` for
@@ -267,7 +280,7 @@ to `use cache` + `cacheLife`; `runtime`/`preferredRegion` are deprecated.
   browser-local Q&A demo, demo audio tracks, the test commands, and the real
   data sources. An MIT `LICENSE` file was added and `.env.example` documents
   the publishable-key and legacy anon-key variable names.
-- Mobile pull-to-refresh added in `app/components/PullToRefresh.tsx` and mounted
+- Mobile pull-to-refresh added in `components/PullToRefresh.tsx` and mounted
   outside `<SmoothScroll>` in `app/layout.tsx`, so the fixed indicator is not
   affected by Lenis. It activates only for a mostly vertical downward drag that
   starts at `scrollY <= 0.5`, ignores dialogs, the tab bar, the player, and form

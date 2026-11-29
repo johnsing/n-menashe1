@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import LegalPage, {
   type LegalSection,
-} from "@/app/components/LegalPage";
-import { pageMetadata } from "@/app/lib/metadata";
-import { site } from "@/app/lib/site";
+} from "@/components/LegalPage";
+import { pageMetadata } from "@/lib/metadata";
+import { site } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "תנאי שימוש",

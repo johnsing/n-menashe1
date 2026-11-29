@@ -1,5 +1,5 @@
-import ContactContent from "./ContactContent";
-import { pageMetadata } from "@/app/lib/metadata";
+import ContactContent from "@/features/contact/ContactContent";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "צור קשר",

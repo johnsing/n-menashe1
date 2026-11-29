@@ -17,18 +17,18 @@ import {
   FiSend,
 } from "react-icons/fi";
 
-import { initials, relTime } from "@/app/data/qa-data";
+import { initials, relTime } from "@/features/qa/lib/qa-data";
 import {
   postAnswer,
   recordQuestionView,
   voteForQuestion,
-} from "@/app/data/qa-actions";
+} from "@/features/qa/lib/qa-actions";
 import {
   getQaSnapshot,
   subscribeQaStore,
   type QaSnapshot,
-} from "@/app/data/qa-store";
-import VoteButton from "../VoteButton";
+} from "@/features/qa/lib/qa-store";
+import VoteButton from "@/features/qa/components/VoteButton";
 
 const getUnavailableSnapshot = () => null;
 

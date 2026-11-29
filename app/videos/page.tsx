@@ -1,6 +1,6 @@
-import VideosLibrary from "./VideosLibrary";
-import { SEED_VIDEOS } from "./video-data";
-import { pageMetadata } from "@/app/lib/metadata";
+import VideosLibrary from "@/features/videos/components/VideosLibrary";
+import { SEED_VIDEOS } from "@/features/videos/lib/video-data";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Videos",

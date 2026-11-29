@@ -7,15 +7,17 @@ import { FiPlus, FiSearch, FiX } from "react-icons/fi";
 import {
   POPULAR_TAGS,
   type Question,
-} from "@/app/data/qa-data";
-import { postQuestion, voteForQuestion } from "@/app/data/qa-actions";
+} from "@/features/qa/lib/qa-data";
+import { postQuestion, voteForQuestion } from "@/features/qa/lib/qa-actions";
 import {
   getQaSnapshot,
   getServerQaSnapshot,
   subscribeQaStore,
-} from "@/app/data/qa-store";
-import AskQuestionDialog, { type QuestionDraft } from "./AskQuestionDialog";
-import QuestionCard from "./QuestionCard";
+} from "@/features/qa/lib/qa-store";
+import AskQuestionDialog, {
+  type QuestionDraft,
+} from "@/features/qa/components/AskQuestionDialog";
+import QuestionCard from "@/features/qa/components/QuestionCard";
 
 function matchesQuery(question: Question, query: string) {
   return (

@@ -7,13 +7,13 @@ import {
   PARASHIYOT,
   getParasha,
   parashaIndex,
-} from "@/app/data/parashat-data";
-import { coverVars } from "@/app/lib/bookDesign";
-import { pageMetadata } from "@/app/lib/metadata";
+} from "@/features/library/data/parashat";
+import { coverVars } from "@/features/library/bookDesign";
+import { pageMetadata } from "@/lib/metadata";
 import {
   fetchSefariaVerses,
   sanitizeSefariaHtml,
-} from "@/app/utils/sefaria";
+} from "@/features/library/sefaria";
 
 export const revalidate = 86400;
 

@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getBook } from "@/app/data/data";
-import { SECTION_HEBREW, coverVars } from "@/app/lib/bookDesign";
-import { pageMetadata } from "@/app/lib/metadata";
+import { getBook } from "@/features/library/data/tanakh";
+import { SECTION_HEBREW, coverVars } from "@/features/library/bookDesign";
+import { pageMetadata } from "@/lib/metadata";
 import {
   fetchSefariaVerses,
   sanitizeSefariaHtml,
-} from "@/app/utils/sefaria";
+} from "@/features/library/sefaria";
 
 export const revalidate = 86400;
 

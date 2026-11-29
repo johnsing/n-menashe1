@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { BOOKS, getBook } from "@/app/data/data";
-import { SECTION_HEBREW, coverVars } from "@/app/lib/bookDesign";
-import { pageMetadata } from "@/app/lib/metadata";
+import { BOOKS, getBook } from "@/features/library/data/tanakh";
+import { SECTION_HEBREW, coverVars } from "@/features/library/bookDesign";
+import { pageMetadata } from "@/lib/metadata";
 
 export function generateStaticParams() {
   return BOOKS.map((book) => ({ book: book.slug }));

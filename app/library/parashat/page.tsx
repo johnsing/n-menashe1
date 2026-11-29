@@ -5,9 +5,9 @@ import {
   CHUMASH_HEBREW,
   CHUMASH_LABELS,
   PARASHIYOT,
-} from "@/app/data/parashat-data";
-import { bookPalette, type SpinePalette } from "@/app/lib/bookDesign";
-import { pageMetadata } from "@/app/lib/metadata";
+} from "@/features/library/data/parashat";
+import { bookPalette, type SpinePalette } from "@/features/library/bookDesign";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Parashat HaShavua",

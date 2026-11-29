@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { SECTIONS, booksBySection, type Book } from "@/app/data/data";
+import { SECTIONS, booksBySection, type Book } from "@/features/library/data/tanakh";
 import {
   SECTION_HEBREW,
   bookPalette,
   spineHash,
-} from "@/app/lib/bookDesign";
-import { pageMetadata } from "@/app/lib/metadata";
+} from "@/features/library/bookDesign";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "Library",

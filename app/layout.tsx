@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
 
-import CookieConsent from "./components/CookieConsent";
-import Footer from "./components/Footer";
-import Header from "./components/Header/Header";
-import TabBar from "./components/Header/TabBar";
-import PullToRefresh from "./components/PullToRefresh";
-import SkipLink from "./components/SkipLink";
-import LocaleProvider from "./components/providers/LocaleProvider";
-import SmoothScroll from "./components/providers/SmoothScroll";
+import CookieConsent from "@/components/CookieConsent";
+import Footer from "@/components/Footer";
+import Header from "@/components/Header/Header";
+import TabBar from "@/components/Header/TabBar";
+import PullToRefresh from "@/components/PullToRefresh";
+import SkipLink from "@/components/SkipLink";
+import LocaleProvider from "@/components/providers/LocaleProvider";
+import SmoothScroll from "@/components/providers/SmoothScroll";
 import "./globals.css";
 
 const heebo = Heebo({

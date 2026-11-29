@@ -9,6 +9,16 @@ and formatting conventions. It is a starting point, not a legal certification:
 replace the placeholder organisation details and have the legal pages reviewed
 before launch.
 
+## Project structure
+
+- `app/` — App Router routes, layouts, and global styles. Public URLs come from this folder.
+- `components/` — shared shell and UI used across routes.
+- `lib/` — shared formatting, metadata, i18n, consent, and site configuration.
+- `features/` — feature-specific code grouped by domain: `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`.
+- `public/` — static assets.
+
+Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Footer` or `@/features/videos/lib/video-data`.
+
 ## Features
 
 ### Hebrew-first and bilingual
@@ -52,12 +62,12 @@ before launch.
 - Phone links use `tel:+972...` and display `05X-XXXXXXX` or `0X-XXX-XXXX`.
 - Currency is displayed in shekels with a leading `₪`.
 - Dates are displayed as `DD/MM/YYYY`.
-- Helpers live in `app/lib/format.ts` and are covered by unit tests.
+- Helpers live in `lib/format.ts` and are covered by unit tests.
 
 ### SEO notes
 
 - Page titles, descriptions, and matching Open Graph tags come from
-  `pageMetadata()` in `app/lib/metadata.ts`, so a shared link never inherits the
+  `pageMetadata()` in `lib/metadata.ts`, so a shared link never inherits the
   home-page description.
 - Static pages ship their metadata in the initial HTML. Dynamic routes
   (`/watch`, Tanakh chapters) use Next's streaming metadata: the tags are
@@ -137,18 +147,18 @@ the site still works.
 
 ## Customising the template
 
-- **Organisation details** — edit `app/lib/site.ts` to replace the placeholder
+- **Organisation details** — edit `lib/site.ts` to replace the placeholder
   phone number, email addresses, address, accessibility coordinator, and
   `lastUpdated` date. The footer, contact page, and legal pages read from it.
 - **Bilingual copy** — edit the `he` and `en` dictionaries in
-  `app/lib/i18n.ts`. Both dictionaries are type-checked against the same keys.
-- **Page metadata** — use `pageMetadata()` from `app/lib/metadata.ts` for new
+  `lib/i18n.ts`. Both dictionaries are type-checked against the same keys.
+- **Page metadata** — use `pageMetadata()` from `lib/metadata.ts` for new
   pages. It keeps the document title, meta description, and Open Graph tags in
   sync; pass `locale: "en_US"` for English legacy pages.
 - **Colours and spacing** — edit the design tokens at the top of
   `app/globals.css`. `--accent-ink` is the dark-gold text colour for light
   surfaces; `--accent` is the bright gold for dark surfaces.
-- **Contact form** — `app/contact/ContactForm.tsx` validates locally and shows a
+- **Contact form** — `features/contact/ContactForm.tsx` validates locally and shows a
   demo success state. Connect a server action, email API, or CRM before launch.
 - **Legal copy** — review `/accessibility`, `/privacy`, and `/terms` with the
   organisation's legal and accessibility advisers. The pages are templates.
@@ -184,10 +194,10 @@ Hebcal and Sefaria are free and need no API key.
 
 Vitest covers the pure time, date, and formatting helpers:
 
-- `app/utils/wifiStatus.test.ts` — board status and countdown labels
-- `app/lib/zmanim.test.ts` — timezone-aware Hebcal date keys
-- `app/data/qa-data.test.ts` — relative timestamps
-- `app/lib/format.test.ts` — Israeli phone, `₪` currency, and `DD/MM/YYYY` dates
+- `features/zmanim/utils/wifiStatus.test.ts` — board status and countdown labels
+- `features/zmanim/lib/zmanim.test.ts` — timezone-aware Hebcal date keys
+- `features/qa/lib/qa-data.test.ts` — relative timestamps
+- `lib/format.test.ts` — Israeli phone, `₪` currency, and `DD/MM/YYYY` dates
 
 ## Accessibility notes
 

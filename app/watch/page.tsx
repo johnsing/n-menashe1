@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import VideoWatch from "@/app/videos/VideoWatch";
+import VideoWatch from "@/features/videos/components/VideoWatch";
 import {
   SEED_VIDEOS,
   findSeedVideo,
   isValidVideoId,
   videoPath,
-} from "@/app/videos/video-data";
-import { fetchSharedVideo } from "@/app/videos/video-store";
-import { pageMetadata } from "@/app/lib/metadata";
+} from "@/features/videos/lib/video-data";
+import { fetchSharedVideo } from "@/features/videos/lib/video-store";
+import { pageMetadata } from "@/lib/metadata";
 
 interface WatchPageProps {
   searchParams: Promise<{

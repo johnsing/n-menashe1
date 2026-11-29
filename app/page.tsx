@@ -1,5 +1,5 @@
-import HomeContent from "./components/HomeContent";
-import { pageMetadata } from "@/app/lib/metadata";
+import HomeContent from "@/features/home/HomeContent";
+import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata({
   title: "תורה, זמנים וקהילה",
