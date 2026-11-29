@@ -1,5 +1,8 @@
 # N-MENASHE — Project Analysis
 
+> **Archived:** This document describes an earlier snapshot of the project.
+> See [`README.md`](../../README.md) for the current structure, setup, and routes.
+
 > Generated: 2026-11-12 · Repo: `n-menashe1` · Local path: `C:\Users\tzuri\n-menashe1`
 
 ## Overview
