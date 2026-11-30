@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { formatPhoneIL, isValidIsraeliPhone } from "@/lib/format";
 
+import { submitContactMessage } from "./actions";
+
 type FieldName = "name" | "email" | "phone" | "message" | "consent";
 type FieldErrors = Partial<Record<FieldName, string>>;
-type SubmitStatus = "idle" | "sending" | "success";
+type SubmitStatus = "idle" | "sending" | "success" | "error";
 type Topic = "general" | "accessibility" | "content" | "other";
 
 interface FormValues {
@@ -39,16 +41,19 @@ const EMPTY_FORM: FormValues = {
 };
 
 export default function ContactForm() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<SubmitStatus>("idle");
+  const [submitError, setSubmitError] = useState("");
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   const setField = <K extends keyof FormValues>(
     field: K,
     value: FormValues[K],
   ) => {
     setValues((current) => ({ ...current, [field]: value }));
+    setSubmitError("");
     setErrors((current) => {
       if (!(field in current)) {
         return current;
@@ -86,8 +91,9 @@ export default function ContactForm() {
     return next;
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (status === "sending") return;
 
     const next = collectErrors();
     setErrors(next);
@@ -95,6 +101,7 @@ export default function ContactForm() {
     const firstInvalid = FIELD_ORDER.find((field) => next[field]);
     if (firstInvalid) {
       setStatus("idle");
+      setSubmitError("");
       requestAnimationFrame(() => {
         document.getElementById(`contact-${firstInvalid}`)?.focus();
       });
@@ -102,18 +109,46 @@ export default function ContactForm() {
     }
 
     setStatus("sending");
+    setSubmitError("");
 
-    // Demo only: connect a server action or email API before launch.
-    window.setTimeout(() => {
+    try {
+      const result = await submitContactMessage({
+        ...values,
+        locale,
+        website: honeypotRef.current?.value ?? "",
+      });
+
+      if (!result.ok) {
+        setStatus("error");
+        setSubmitError(t("contact.sendError"));
+        return;
+      }
+
       setStatus("success");
       setValues(EMPTY_FORM);
-    }, 600);
+      if (honeypotRef.current) honeypotRef.current.value = "";
+    } catch {
+      setStatus("error");
+      setSubmitError(t("contact.sendError"));
+    }
   };
 
   const hasErrors = Object.keys(errors).length > 0;
 
   return (
     <form className="contact-form" onSubmit={handleSubmit} noValidate>
+      <div className="form-honeypot" aria-hidden="true">
+        <label htmlFor="contact-website">Website</label>
+        <input
+          ref={honeypotRef}
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
+
       <p className="form-help">{t("contact.requiredHint")}</p>
 
       {hasErrors ? (
@@ -132,6 +167,12 @@ export default function ContactForm() {
       {status === "success" ? (
         <p className="form-success" role="status">
           {t("contact.success")}
+        </p>
+      ) : null}
+
+      {status === "error" && submitError ? (
+        <p className="form-error form-submit-error" role="alert">
+          {submitError}
         </p>
       ) : null}
 
@@ -319,6 +360,7 @@ export default function ContactForm() {
         type="submit"
         className="btn btn-primary contact-submit"
         disabled={status === "sending"}
+        aria-busy={status === "sending"}
       >
         {status === "sending" ? t("contact.sending") : t("contact.submit")}
       </button>

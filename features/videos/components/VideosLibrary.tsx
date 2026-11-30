@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FiPlus, FiTrash2 } from "react-icons/fi";
 
-import AddVideoDialog from "./AddVideoDialog";
 import {
   VIDEO_CATEGORIES,
   thumbnailUrl,
@@ -52,26 +50,13 @@ function VideoPoster({
   );
 }
 
-interface VideoCardProps {
-  video: Video;
-  eager: boolean;
-  canRemove: boolean;
-  isRemoving: boolean;
-  onRemove: (video: Video) => void;
-  registerRemoveButton: (
-    id: string,
-    button: HTMLButtonElement | null,
-  ) => void;
-}
-
 function VideoCard({
   video,
   eager,
-  canRemove,
-  isRemoving,
-  onRemove,
-  registerRemoveButton,
-}: VideoCardProps) {
+}: {
+  video: Video;
+  eager: boolean;
+}) {
   return (
     <article className="video-tile">
       <VideoPoster
@@ -92,21 +77,6 @@ function VideoCard({
             <span className="video-category-tag">{video.category}</span>
           )}
         </div>
-
-        {canRemove && (
-          <button
-            ref={(button) => registerRemoveButton(video.id, button)}
-            type="button"
-            className="video-remove"
-            onClick={() => onRemove(video)}
-            disabled={isRemoving}
-            aria-busy={isRemoving}
-            aria-label={`Remove ${video.title}`}
-            title="Remove"
-          >
-            <FiTrash2 aria-hidden="true" />
-          </button>
-        )}
       </div>
     </article>
   );
@@ -117,30 +87,12 @@ export default function VideosLibrary({
 }: {
   initialVideos: Video[];
 }) {
-  const {
-    videos,
-    storedVideos,
-    isLoading,
-    loadError,
-    isConfigured,
-    addVideo,
-    removeVideo,
-  } = useVideoLibrary(initialVideos);
+  const { videos, isLoading, loadError, isConfigured } =
+    useVideoLibrary(initialVideos);
 
-  const [isAddOpen, setIsAddOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<
     VideoCategory | "all"
   >("all");
-  const [statusMessage, setStatusMessage] = useState("");
-  const [removingId, setRemovingId] = useState("");
-
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const removeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
-
-  const removableIds = useMemo(
-    () => new Set(storedVideos.map((video) => video.id)),
-    [storedVideos],
-  );
 
   const categoryCounts = useMemo(() => {
     const counts = {
@@ -163,47 +115,6 @@ export default function VideosLibrary({
     [activeCategory, videos],
   );
 
-  function registerRemoveButton(
-    id: string,
-    button: HTMLButtonElement | null,
-  ) {
-    if (button) removeButtonRefs.current.set(id, button);
-    else removeButtonRefs.current.delete(id);
-  }
-
-  async function handleRemove(video: Video) {
-    if (removingId === video.id) return;
-
-    if (
-      !window.confirm(`Remove “${video.title}” from the shared library?`)
-    ) {
-      return;
-    }
-
-    const index = storedVideos.findIndex((entry) => entry.id === video.id);
-    const neighbor = storedVideos[index + 1] ?? storedVideos[index - 1] ?? null;
-
-    setRemovingId(video.id);
-    const removed = await removeVideo(video);
-    setRemovingId("");
-
-    if (!removed) {
-      setStatusMessage(
-        "Could not remove the shared video. Check your connection and try again.",
-      );
-      return;
-    }
-
-    setStatusMessage(`Removed “${video.title}”.`);
-
-    window.requestAnimationFrame(() => {
-      const neighborButton = neighbor
-        ? removeButtonRefs.current.get(neighbor.id)
-        : null;
-      (neighborButton ?? addButtonRef.current)?.focus();
-    });
-  }
-
   return (
     <div className="container videos-page" lang="en" dir="ltr">
       <header className="videos-hero">
@@ -212,37 +123,14 @@ export default function VideosLibrary({
           <h1>Videos</h1>
           <p className="videos-sub">
             Torah &amp; holiday teachings — browse the lessons and open one to
-            watch it in the full player.
+            watch it in the full player. New lessons are added by the
+            N-MENASHE team.
           </p>
-        </div>
-
-        <div className="videos-hero-actions">
-          <button
-            ref={addButtonRef}
-            type="button"
-            className="videos-add-btn"
-            onClick={() => setIsAddOpen(true)}
-            disabled={!isConfigured}
-            title={
-              isConfigured
-                ? undefined
-                : "Add your Supabase URL and anon key to enable adding videos"
-            }
-            aria-haspopup="dialog"
-            aria-controls="video-add-dialog"
-          >
-            <FiPlus aria-hidden="true" />
-            Add video
-          </button>
         </div>
       </header>
 
-      <p className="video-sr-only" role="status" aria-live="polite">
-        {statusMessage}
-      </p>
-
       {loadError && (
-        <p className="video-add-error videos-load-error" role="alert">
+        <p className="videos-load-error" role="alert">
           {loadError}
         </p>
       )}
@@ -280,7 +168,7 @@ export default function VideosLibrary({
           <p className="videos-kicker">No videos yet</p>
           <p>
             {isConfigured
-              ? "Add a YouTube video to start the library."
+              ? "The team is preparing the first lessons."
               : "Finish the Supabase setup to start the library."}
           </p>
         </div>
@@ -303,21 +191,9 @@ export default function VideosLibrary({
               key={video.id}
               video={video}
               eager={index === 0}
-              canRemove={removableIds.has(video.id)}
-              isRemoving={removingId === video.id}
-              onRemove={handleRemove}
-              registerRemoveButton={registerRemoveButton}
             />
           ))}
         </div>
-      )}
-
-      {isAddOpen && (
-        <AddVideoDialog
-          onClose={() => setIsAddOpen(false)}
-          onAdd={addVideo}
-          onAdded={(title) => setStatusMessage(`Added “${title}”.`)}
-        />
       )}
     </div>
   );

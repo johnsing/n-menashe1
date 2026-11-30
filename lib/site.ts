@@ -1,6 +1,3 @@
-// Replace the placeholder phone, email, address, and lastUpdated values with
-// the real details before launch. The accessibility statement, footer, and
-// contact page all read from here.
 
 export const site = {
   name: "N-MENASHE",

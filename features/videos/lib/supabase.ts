@@ -3,22 +3,22 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-// New projects call this the publishable key; older ones call it the anon key.
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+import {
+  isSupabaseConfigured,
+  supabasePublicKey,
+  supabaseUrl,
+} from "@/lib/supabase/config";
 
 // The library shows a setup error when the keys are absent.
-export const isCloudLibraryEnabled = Boolean(supabaseUrl && supabaseKey);
+export const isCloudLibraryEnabled = isSupabaseConfigured;
 
 let client: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
-  if (!supabaseUrl || !supabaseKey) return null;
+  if (!isSupabaseConfigured) return null;
 
   if (!client) {
-    client = createClient(supabaseUrl, supabaseKey, {
+    client = createClient(supabaseUrl, supabasePublicKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
   }

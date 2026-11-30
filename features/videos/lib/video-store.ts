@@ -1,8 +1,6 @@
 import { normalizeVideo, type Video } from "./video-data";
 import { getSupabaseClient } from "./supabase";
 
-export type AddVideoOutcome = "added" | "duplicate" | "unavailable";
-
 function rowsToVideos(rows: unknown): Video[] {
   if (!Array.isArray(rows)) return [];
 
@@ -45,35 +43,4 @@ export async function fetchSharedVideo(id: string): Promise<Video | null> {
 
   if (error) throw new Error(error.message);
   return row ? normalizeVideo(row) : null;
-}
-
-export async function addSharedVideo(video: Video): Promise<AddVideoOutcome> {
-  const supabase = getSupabaseClient();
-  if (!supabase) throw new Error("Video storage is not configured.");
-
-  const { error } = await supabase.from("videos").insert({
-    id: video.id,
-    title: video.title,
-    speaker: video.speaker,
-    category: video.category,
-  });
-
-  if (!error) return "added";
-
-  // The YouTube ID is the primary key, so a duplicate returns 23505.
-  if (error.code === "23505") return "duplicate";
-
-  throw new Error(error.message);
-}
-
-export async function removeSharedVideo(video: Video): Promise<void> {
-  const supabase = getSupabaseClient();
-  if (!supabase) throw new Error("Video storage is not configured.");
-
-  const { error } = await supabase
-    .from("videos")
-    .delete()
-    .eq("id", video.id);
-
-  if (error) throw new Error(error.message);
 }
