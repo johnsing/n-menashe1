@@ -4,14 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  isQaStatus,
+  parseTagInput,
+  type QaQuestionInput,
+} from "@/features/qa/lib/qa-data";
+import {
   isVideoCategory,
   validateVideoId,
 } from "@/features/videos/lib/video-data";
 
 import {
+  addAdminQuestion,
   addAdminVideo,
+  deleteAdminQuestion,
   deleteAdminVideo,
   deleteContactMessage,
+  updateAdminQuestion,
   updateContactMessageStatus,
 } from "./lib/admin-data";
 import { isAdminEmail } from "./lib/admin-users";
@@ -32,8 +40,79 @@ export interface VideoFormState {
   message: string;
 }
 
+export interface QuestionFormState {
+  error: string;
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTACT_STATUSES: ContactStatus[] = ["new", "read", "archived"];
+const MAX_QUESTION_ANSWER = 8000;
+
+type QuestionFieldError =
+  | "title"
+  | "details"
+  | "email"
+  | "answer"
+  | "status";
+
+const QUESTION_ERROR_KEYS = {
+  title: "qa.form.error.title",
+  details: "qa.form.error.details",
+  email: "qa.form.error.email",
+  answer: "qa.form.error.answer",
+  status: "qa.form.error.status",
+} as const;
+
+type ParsedQuestion =
+  | { ok: true; input: QaQuestionInput }
+  | { ok: false; error: QuestionFieldError };
+
+function parseQuestionForm(formData: FormData): ParsedQuestion {
+  const title = String(formData.get("title") ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+  const details = String(formData.get("details") ?? "")
+    .trim()
+    .slice(0, 4000);
+  const askerName = String(formData.get("askerName") ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+  const askerEmail = String(formData.get("askerEmail") ?? "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 254);
+  const tags = parseTagInput(String(formData.get("tags") ?? ""));
+  const answer = String(formData.get("answer") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
+
+  if (title.length < 3) return { ok: false, error: "title" };
+  if (details.length < 10) return { ok: false, error: "details" };
+
+  if (askerEmail && !EMAIL_PATTERN.test(askerEmail)) {
+    return { ok: false, error: "email" };
+  }
+
+  if (answer.length > MAX_QUESTION_ANSWER) {
+    return { ok: false, error: "answer" };
+  }
+
+  if (!isQaStatus(status)) return { ok: false, error: "status" };
+
+  return {
+    ok: true,
+    input: {
+      title,
+      details,
+      askerName,
+      askerEmail,
+      tags,
+      answer,
+      status,
+    },
+  };
+}
 
 export async function loginAction(
   _previous: LoginState,
@@ -213,4 +292,73 @@ export async function deleteMessageAction(formData: FormData) {
 
   revalidatePath("/admin/messages");
   redirect("/admin/messages?deleted=1");
+}
+
+export async function createQuestionAction(
+  _previous: QuestionFormState,
+  formData: FormData,
+): Promise<QuestionFormState> {
+  await requireAdmin();
+  const { t } = await getAdminI18n();
+
+  const parsed = parseQuestionForm(formData);
+  if (!parsed.ok) {
+    return { error: t(QUESTION_ERROR_KEYS[parsed.error]) };
+  }
+
+  let id: string;
+  try {
+    id = await addAdminQuestion(parsed.input);
+  } catch {
+    return { error: t("qa.form.error.save") };
+  }
+
+  revalidatePath("/admin/qa");
+  revalidatePath("/qa");
+  redirect(`/admin/qa/${id}?created=1`);
+}
+
+export async function updateQuestionAction(
+  _previous: QuestionFormState,
+  formData: FormData,
+): Promise<QuestionFormState> {
+  await requireAdmin();
+  const { t } = await getAdminI18n();
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { error: t("qa.form.error.id") };
+
+  const parsed = parseQuestionForm(formData);
+  if (!parsed.ok) {
+    return { error: t(QUESTION_ERROR_KEYS[parsed.error]) };
+  }
+
+  try {
+    await updateAdminQuestion(id, parsed.input);
+  } catch {
+    return { error: t("qa.form.error.save") };
+  }
+
+  revalidatePath("/admin/qa");
+  revalidatePath(`/admin/qa/${id}`);
+  revalidatePath("/qa");
+  revalidatePath(`/qa/${id}`);
+  redirect(`/admin/qa/${id}?updated=1`);
+}
+
+export async function deleteQuestionAction(formData: FormData) {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) redirect("/admin/qa?error=missing");
+
+  try {
+    await deleteAdminQuestion(id);
+  } catch {
+    redirect("/admin/qa?error=delete");
+  }
+
+  revalidatePath("/admin/qa");
+  revalidatePath("/qa");
+  redirect("/admin/qa?deleted=1");
 }

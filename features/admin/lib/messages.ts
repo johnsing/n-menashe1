@@ -1,3 +1,4 @@
+import type { QaStatus } from "@/features/qa/lib/qa-data";
 import type { Locale } from "@/lib/i18n";
 
 import type { ContactStatus, ContactTopic } from "./types";
@@ -86,6 +87,7 @@ const he = {
   "overview.dataWarning":
     "לא ניתן לטעון את נתוני הניהול. ודאו שהרצתם את מיגרציית Supabase ושמשתני הסביבה מלאים.",
   "overview.stat.videos": "סרטונים בספרייה",
+  "overview.stat.questions": "שאלות ותשובות",
   "overview.stat.messages": "פניות שהתקבלו",
   "overview.stat.newMessages": "פניות חדשות",
   "overview.recent.kicker": "תיבת פניות",
@@ -112,7 +114,7 @@ const he = {
     "נשמרות ב־contact_messages ומוצגות בתיבת הפניות",
   "overview.content.qa": "שאלות ותשובות",
   "overview.content.qaHint":
-    "נשמרות בדפדפן של כל מבקר, ולכן אין עדיין תור ניהול מרכזי",
+    "נשמרות ב־qa_questions ומנוהלות מעמוד השאלות",
   "overview.content.site": "פרטי האתר",
   "overview.content.siteHint":
     "מוגדרים בקוד ב־lib/site.ts; עריכה מהלוח דורשת מיגרציה לטבלת הגדרות",
@@ -212,29 +214,81 @@ const he = {
   "qa.kicker": "תוכן",
   "qa.title": "שאלות ותשובות",
   "qa.lede":
-    "עמוד השאלות והתשובות עדיין שומר נתונים בדפדפן של כל מבקר. לכן אין כאן תור ניהול או מחיקה מרכזית — לא נכון להציג כפתורים שלא משפיעים על הנתונים האמיתיים.",
-  "qa.badge": "מקומי",
-  "qa.current.kicker": "מצב נוכחי",
-  "qa.current.title": "מה קיים היום",
-  "qa.current.one":
-    "שאלות, תשובות והצבעות נשמרות ב־localStorage.",
-  "qa.current.two":
-    "כל מבקר רואה את הנתונים שלו בלבד; אין מאגר משותף.",
-  "qa.current.three":
-    "אין API ציבורי לשאלות, ולכן אין נתונים שאפשר למתן או למחוק מכאן.",
-  "qa.next.kicker": "המשך",
-  "qa.next.title": "מה נדרש לניהול",
-  "qa.next.one":
-    "טבלאות Supabase לשאלות, תשובות והצבעות עם RLS מתאים.",
-  "qa.next.two": "העברת שכבת האחסון מ־localStorage ל־Supabase.",
-  "qa.next.three": "תור ניהול עם סימון, הסתרה ומחיקה של תוכן.",
-  "qa.next.four":
-    "טיפול בגבולות תוכן, דיווחים ומודרציה לפני פתיחה לציבור.",
-  "qa.public.kicker": "ציבורי",
-  "qa.public.title": "העמוד הקיים",
-  "qa.public.open": "פתיחת עמוד השאלות",
-  "qa.public.hint":
-    "עד להעברת הנתונים, כל שינוי בעמוד הציבורי נשמר רק בדפדפן הנוכחי.",
+    "כל השאלות שנשלחו מהאתר. אשרו שאלות לפרסום, כתבו תשובה, ועדכנו או מחקו תוכן.",
+  "qa.countOne": "שאלה אחת",
+  "qa.countMany": "{count} שאלות",
+  "qa.created": "השאלה נוצרה.",
+  "qa.updated": "השאלה עודכנה.",
+  "qa.deleted": "השאלה נמחקה.",
+  "qa.error": "לא ניתן היה להשלים את הפעולה. בדקו את החיבור ונסו שוב.",
+  "qa.loadError":
+    "לא ניתן לטעון את השאלות. ודאו שהרצתם את מיגרציית Supabase ושמפתח ה־service role מוגדר.",
+  "qa.empty": "אין שאלות בסינון הזה עדיין.",
+  "qa.notFound": "השאלה לא נמצאה.",
+  "qa.notFoundHint": "ייתכן שהיא נמחקה או שהמזהה אינו תקין.",
+  "qa.new": "שאלה חדשה",
+  "qa.back": "חזרה לכל השאלות",
+  "qa.public": "לעמוד הציבורי",
+  "qa.filter.aria": "סינון שאלות",
+  "qa.filter.all": "הכל",
+  "qa.filter.new": "ממתינות",
+  "qa.filter.published": "מפורסמות",
+  "qa.filter.archived": "בארכיון",
+  "qa.table.question": "שאלה",
+  "qa.table.status": "סטטוס",
+  "qa.table.created": "נשלחה",
+  "qa.table.actions": "פעולות",
+  "qa.by": "מאת",
+  "qa.tags": "תגיות",
+  "qa.edit": "עריכה",
+  "qa.editAria": "עריכת {title}",
+  "qa.view": "צפייה",
+  "qa.viewAria": "צפייה ב{title}",
+  "qa.delete": "מחיקה",
+  "qa.deleteAria": "מחיקת {title}",
+  "qa.deleteConfirm":
+    "למחוק את השאלה „{title}”? הפעולה אינה הפיכה.",
+  "qa.newTitle": "שאלה חדשה",
+  "qa.editTitle": "עריכת שאלה",
+  "qa.createLede":
+    "אפשר ליצור שאלה ידנית, לפרסם אותה מיד או להשאיר אותה לבדיקה.",
+  "qa.editLede":
+    "עדכנו את פרטי השאלה, כתבו תשובה ושנו את מצב הפרסום.",
+  "qa.meta.created": "נוצרה",
+  "qa.meta.updated": "עודכנה",
+  "qa.danger.kicker": "מחיקה",
+  "qa.danger.title": "מחיקת השאלה",
+  "qa.danger.hint": "המחיקה מסירה את השאלה ואת התשובה שלה לצמיתות.",
+  "qa.status.new": "ממתינה",
+  "qa.status.published": "מפורסמת",
+  "qa.status.archived": "בארכיון",
+  "qa.form.title": "כותרת השאלה",
+  "qa.form.titlePlaceholder":
+    "למשל: מה פירוש „חסד” בבראשית כ״ד?",
+  "qa.form.details": "פרטי השאלה",
+  "qa.form.detailsPlaceholder": "הקשר, מקורות, מה כבר נלמד…",
+  "qa.form.askerName": "שם השואל",
+  "qa.form.askerNamePlaceholder": "למשל: דוד ל׳",
+  "qa.form.askerEmail": "דואר אלקטרוני של השואל",
+  "qa.form.emailHint": "לא מוצג באתר הציבורי.",
+  "qa.form.tags": "תגיות",
+  "qa.form.tagsHint": "מופרדות בפסיקים, עד 6 תגיות.",
+  "qa.form.answer": "תשובה",
+  "qa.form.answerPlaceholder": "התשובה שתוצג בעמוד השאלה…",
+  "qa.form.status": "מצב פרסום",
+  "qa.form.statusHint": "רק שאלות מפורסמות מוצגות באתר.",
+  "qa.form.create": "יצירת שאלה",
+  "qa.form.creating": "יוצר…",
+  "qa.form.update": "שמירת שינויים",
+  "qa.form.updating": "שומר…",
+  "qa.form.error.id": "מזהה השאלה אינו תקין.",
+  "qa.form.error.title": "יש להזין כותרת של 3 תווים לפחות.",
+  "qa.form.error.details": "יש להזין פרטים של 10 תווים לפחות.",
+  "qa.form.error.email": "כתובת הדואר אינה תקינה.",
+  "qa.form.error.answer": "התשובה ארוכה מדי.",
+  "qa.form.error.status": "מצב הפרסום אינו תקין.",
+  "qa.form.error.save":
+    "לא ניתן לשמור את השאלה. בדקו את החיבור ונסו שוב.",
 
   "settings.kicker": "הגדרות",
   "settings.title": "פרטי האתר והסביבה",
@@ -265,9 +319,9 @@ const he = {
   "settings.next.two":
     "נוסחי דפי הפרטיות, התנאים והנגישות — דורשים סקירה משפטית.",
   "settings.next.three":
-    "שאלות ותשובות — עדיין נשמרות בדפדפן של כל מבקר.",
+    "תרגומי ממשק — מוגדרים ב־lib/i18n.ts.",
   "settings.next.four":
-    "הגדרות עיצוב ותרגום — מוגדרות ב־globals.css וב־lib/i18n.ts.",
+    "הגדרות עיצוב — מוגדרות ב־globals.css.",
 } as const;
 
 export type AdminMessageKey = keyof typeof he;
@@ -356,6 +410,7 @@ const en: Record<AdminMessageKey, string> = {
   "overview.dataWarning":
     "Could not load admin data. Make sure the Supabase migration has run and the environment variables are complete.",
   "overview.stat.videos": "Videos in library",
+  "overview.stat.questions": "Q&A questions",
   "overview.stat.messages": "Messages received",
   "overview.stat.newMessages": "New messages",
   "overview.recent.kicker": "Inbox",
@@ -382,7 +437,7 @@ const en: Record<AdminMessageKey, string> = {
     "Stored in contact_messages and shown in the inbox",
   "overview.content.qa": "Q&A",
   "overview.content.qaHint":
-    "Stored in each visitor's browser, so there is no central moderation queue yet",
+    "Stored in qa_questions and managed from the Q&A page",
   "overview.content.site": "Site details",
   "overview.content.siteHint":
     "Defined in code in lib/site.ts; editing from the dashboard needs a settings table migration",
@@ -482,30 +537,85 @@ const en: Record<AdminMessageKey, string> = {
   "qa.kicker": "Content",
   "qa.title": "Q&A",
   "qa.lede":
-    "The Q&A page still stores data in each visitor's browser. There is no central moderation queue or delete action here, so the dashboard does not show controls that would not affect the real data.",
-  "qa.badge": "Local",
-  "qa.current.kicker": "Current state",
-  "qa.current.title": "What exists today",
-  "qa.current.one":
-    "Questions, answers, and votes are stored in localStorage.",
-  "qa.current.two":
-    "Each visitor sees only their own data; there is no shared store.",
-  "qa.current.three":
-    "There is no public Q&A API, so there is no data to moderate or delete here.",
-  "qa.next.kicker": "Next",
-  "qa.next.title": "What moderation needs",
-  "qa.next.one":
-    "Supabase tables for questions, answers, and votes with appropriate RLS.",
-  "qa.next.two": "Move the storage layer from localStorage to Supabase.",
-  "qa.next.three":
-    "A moderation queue with flagging, hiding, and deleting content.",
-  "qa.next.four":
-    "Handle content limits, reports, and moderation before opening to the public.",
-  "qa.public.kicker": "Public",
-  "qa.public.title": "Existing page",
-  "qa.public.open": "Open the Q&A page",
-  "qa.public.hint":
-    "Until the data moves, any change on the public page is stored only in the current browser.",
+    "Every question sent from the site. Approve questions for publication, write answers, and update or delete content.",
+  "qa.countOne": "{count} question",
+  "qa.countMany": "{count} questions",
+  "qa.created": "Question created.",
+  "qa.updated": "Question updated.",
+  "qa.deleted": "Question deleted.",
+  "qa.error":
+    "Could not complete the action. Check the connection and try again.",
+  "qa.loadError":
+    "Could not load questions. Make sure the Supabase migration has run and the service role key is configured.",
+  "qa.empty": "No questions in this filter yet.",
+  "qa.notFound": "Question not found.",
+  "qa.notFoundHint": "It may have been deleted, or the ID is invalid.",
+  "qa.new": "New question",
+  "qa.back": "Back to all questions",
+  "qa.public": "Public page",
+  "qa.filter.aria": "Filter questions",
+  "qa.filter.all": "All",
+  "qa.filter.new": "Awaiting review",
+  "qa.filter.published": "Published",
+  "qa.filter.archived": "Archived",
+  "qa.table.question": "Question",
+  "qa.table.status": "Status",
+  "qa.table.created": "Received",
+  "qa.table.actions": "Actions",
+  "qa.by": "by",
+  "qa.tags": "Tags",
+  "qa.edit": "Edit",
+  "qa.editAria": "Edit {title}",
+  "qa.view": "View",
+  "qa.viewAria": "View {title}",
+  "qa.delete": "Delete",
+  "qa.deleteAria": "Delete {title}",
+  "qa.deleteConfirm":
+    "Delete the question “{title}”? This cannot be undone.",
+  "qa.newTitle": "New question",
+  "qa.editTitle": "Edit question",
+  "qa.createLede":
+    "Create a question manually, publish it immediately, or leave it for review.",
+  "qa.editLede":
+    "Update the question details, write an answer, and change its publication status.",
+  "qa.meta.created": "Created",
+  "qa.meta.updated": "Updated",
+  "qa.danger.kicker": "Delete",
+  "qa.danger.title": "Delete question",
+  "qa.danger.hint":
+    "Deleting removes the question and its answer permanently.",
+  "qa.status.new": "Awaiting review",
+  "qa.status.published": "Published",
+  "qa.status.archived": "Archived",
+  "qa.form.title": "Question title",
+  "qa.form.titlePlaceholder":
+    "For example: What does “chesed” mean in Genesis 24?",
+  "qa.form.details": "Question details",
+  "qa.form.detailsPlaceholder":
+    "Context, sources, what you have already learned…",
+  "qa.form.askerName": "Asker name",
+  "qa.form.askerNamePlaceholder": "For example: David L.",
+  "qa.form.askerEmail": "Asker email",
+  "qa.form.emailHint": "Not shown on the public site.",
+  "qa.form.tags": "Tags",
+  "qa.form.tagsHint": "Comma separated, up to 6 tags.",
+  "qa.form.answer": "Answer",
+  "qa.form.answerPlaceholder":
+    "The answer shown on the public question page…",
+  "qa.form.status": "Publication status",
+  "qa.form.statusHint": "Only published questions appear on the site.",
+  "qa.form.create": "Create question",
+  "qa.form.creating": "Creating…",
+  "qa.form.update": "Save changes",
+  "qa.form.updating": "Saving…",
+  "qa.form.error.id": "Invalid question ID.",
+  "qa.form.error.title": "Enter a title of at least 3 characters.",
+  "qa.form.error.details": "Enter at least 10 characters of detail.",
+  "qa.form.error.email": "Enter a valid email address.",
+  "qa.form.error.answer": "The answer is too long.",
+  "qa.form.error.status": "Choose a valid publication status.",
+  "qa.form.error.save":
+    "Could not save the question. Check the connection and try again.",
 
   "settings.kicker": "Settings",
   "settings.title": "Site and environment details",
@@ -536,9 +646,9 @@ const en: Record<AdminMessageKey, string> = {
   "settings.next.two":
     "Privacy, terms, and accessibility copy need legal review.",
   "settings.next.three":
-    "Q&A is still stored in each visitor's browser.",
+    "Interface translations are defined in lib/i18n.ts.",
   "settings.next.four":
-    "Design and translation settings live in globals.css and lib/i18n.ts.",
+    "Design settings are defined in globals.css.",
 };
 
 export const adminMessages: Record<
@@ -559,6 +669,22 @@ export const ADMIN_STATUS_LABELS: Record<
     new: en["status.new"],
     read: en["status.read"],
     archived: en["status.archived"],
+  },
+};
+
+export const ADMIN_QA_STATUS_LABELS: Record<
+  Locale,
+  Record<QaStatus, string>
+> = {
+  he: {
+    new: he["qa.status.new"],
+    published: he["qa.status.published"],
+    archived: he["qa.status.archived"],
+  },
+  en: {
+    new: en["qa.status.new"],
+    published: en["qa.status.published"],
+    archived: en["qa.status.archived"],
   },
 };
 

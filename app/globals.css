@@ -5280,6 +5280,10 @@ body {
   color: var(--qa-gold);
 }
 
+.qa-card-question {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .qa-card-body {
   min-width: 0;
   color: inherit;
@@ -5319,6 +5323,24 @@ body {
   border-radius: 999px;
   background: var(--qa-green-soft);
   color: var(--qa-green);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.qa-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.12rem 0.48rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -5965,6 +5987,53 @@ body {
 
 .qa-answer-form .qa-form-actions {
   justify-content: flex-start;
+}
+
+.qa-form-success,
+.qa-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.qa-form-success {
+  border-color: color-mix(in srgb, var(--success) 40%, var(--border));
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.qa-form-error {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.qa-form-success svg,
+.qa-form-error svg {
+  flex: none;
+  margin-block-start: 0.15rem;
+}
+
+.qa-form-success p,
+.qa-form-error p {
+  margin: 0;
+}
+
+.qa-inline-link {
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.qa-answers > .qa-answer-form-note {
+  margin-block-start: 1rem;
 }
 
 /* ---------- Detail states ---------- */
@@ -7797,6 +7866,43 @@ body:has(.admin-root) .cookie-backdrop {
 .admin-badge-archived {
   background: var(--surface);
   color: var(--muted);
+}
+
+.admin-badge-qa-new {
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+  color: var(--accent-ink);
+}
+
+.admin-badge-qa-published {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.admin-badge-qa-archived {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.admin-question-cell {
+  min-width: 240px;
+}
+
+.admin-question-title {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-question-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.admin-textarea {
+  min-height: 8rem;
+  resize: vertical;
+  line-height: 1.55;
 }
 
 .admin-recent-list {

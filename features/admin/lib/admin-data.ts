@@ -2,6 +2,13 @@ import "server-only";
 
 import { getServiceSupabase } from "@/lib/supabase/server";
 import {
+  QA_STATUSES,
+  normalizeQaQuestion,
+  type QaQuestion,
+  type QaQuestionInput,
+  type QaStatus,
+} from "@/features/qa/lib/qa-data";
+import {
   normalizeVideo,
   type Video,
 } from "@/features/videos/lib/video-data";
@@ -13,6 +20,7 @@ import type {
   ContactStatus,
   ContactTopic,
   MessageCounts,
+  QaCounts,
 } from "./types";
 
 const CONTACT_STATUSES: ContactStatus[] = ["new", "read", "archived"];
@@ -132,6 +140,143 @@ export async function deleteAdminVideo(id: string) {
   if (error) throw new Error(error.message);
 }
 
+// ---------------------------------------------------------------------------
+// Q&A
+// ---------------------------------------------------------------------------
+
+const QA_COLUMNS =
+  "id, title, details, asker_name, asker_email, tags, answer, status, created_at, updated_at";
+
+export async function listAdminQuestions(
+  status?: QaStatus,
+  limit = 200,
+): Promise<QaQuestion[]> {
+  const supabase = getDatabase();
+  let query = supabase
+    .from("qa_questions")
+    .select(QA_COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (status) query = query.eq("status", status);
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  const rows: unknown[] = data ?? [];
+  return rows.flatMap((row) => {
+    const question = normalizeQaQuestion(row);
+    return question ? [question] : [];
+  });
+}
+
+export async function getAdminQuestion(
+  id: string,
+): Promise<QaQuestion | null> {
+  if (!UUID_PATTERN.test(id)) return null;
+
+  const supabase = getDatabase();
+  const { data, error } = await supabase
+    .from("qa_questions")
+    .select(QA_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return normalizeQaQuestion(data);
+}
+
+export async function addAdminQuestion(
+  question: QaQuestionInput,
+): Promise<string> {
+  const supabase = getDatabase();
+  const { data, error } = await supabase
+    .from("qa_questions")
+    .insert({
+      title: question.title,
+      details: question.details,
+      asker_name: question.askerName,
+      asker_email: question.askerEmail,
+      tags: question.tags,
+      answer: question.answer,
+      status: question.status,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw new Error(error.message);
+
+  const id = isRecord(data) ? stringValue(data.id) : "";
+  if (!id) throw new Error("The question was created without an id.");
+
+  return id;
+}
+
+export async function updateAdminQuestion(
+  id: string,
+  question: QaQuestionInput,
+) {
+  if (!UUID_PATTERN.test(id)) throw new Error("Invalid question id.");
+
+  const supabase = getDatabase();
+  const { error } = await supabase
+    .from("qa_questions")
+    .update({
+      title: question.title,
+      details: question.details,
+      asker_name: question.askerName,
+      asker_email: question.askerEmail,
+      tags: question.tags,
+      answer: question.answer,
+      status: question.status,
+    })
+    .eq("id", id);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteAdminQuestion(id: string) {
+  if (!UUID_PATTERN.test(id)) throw new Error("Invalid question id.");
+
+  const supabase = getDatabase();
+  const { error } = await supabase
+    .from("qa_questions")
+    .delete()
+    .eq("id", id);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function getQaCounts(): Promise<QaCounts> {
+  const supabase = getDatabase();
+  const results = await Promise.all(
+    QA_STATUSES.map((status) =>
+      supabase
+        .from("qa_questions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", status),
+    ),
+  );
+
+  const error = results.find((result) => result.error)?.error;
+  if (error) throw new Error(error.message);
+
+  const counts: QaCounts = {
+    all: 0,
+    new: 0,
+    published: 0,
+    archived: 0,
+  };
+
+  QA_STATUSES.forEach((status, index) => {
+    const count = results[index]?.count ?? 0;
+    counts[status] = count;
+    counts.all += count;
+  });
+
+  return counts;
+}
+
 export async function listContactMessages(
   status?: ContactStatus,
   limit = 200,
@@ -204,8 +349,11 @@ export async function deleteContactMessage(id: string) {
 
 export async function getAdminStats(): Promise<AdminStats> {
   const supabase = getDatabase();
-  const [videos, messages, newMessages] = await Promise.all([
+  const [videos, questions, messages, newMessages] = await Promise.all([
     supabase.from("videos").select("id", { count: "exact", head: true }),
+    supabase
+      .from("qa_questions")
+      .select("id", { count: "exact", head: true }),
     supabase
       .from("contact_messages")
       .select("id", { count: "exact", head: true }),
@@ -215,11 +363,16 @@ export async function getAdminStats(): Promise<AdminStats> {
       .eq("status", "new"),
   ]);
 
-  const error = videos.error ?? messages.error ?? newMessages.error;
+  const error =
+    videos.error ??
+    questions.error ??
+    messages.error ??
+    newMessages.error;
   if (error) throw new Error(error.message);
 
   return {
     videos: videos.count ?? 0,
+    questions: questions.count ?? 0,
     messages: messages.count ?? 0,
     newMessages: newMessages.count ?? 0,
   };
