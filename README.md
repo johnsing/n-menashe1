@@ -2,7 +2,7 @@
 
 A Hebrew-first, RTL Torah community site: daily zmanim on a live departure
 board, the full Tanakh in a Hebrew reader, weekly parasha pages, shared video
-teachings, a browser-local Q&A space, and a bilingual contact and home page.
+teachings, a moderated Q&A space, and a bilingual contact and home page.
 
 The template follows Israeli UX, accessibility (IS 5568 / WCAG 2.0 AA), privacy,
 and formatting conventions. It is a starting point, not a legal certification:
@@ -17,7 +17,7 @@ before launch.
 | `components/` | Shared shell and UI used across routes. |
 | `lib/` | Shared formatting, metadata, i18n, consent, and site configuration. |
 | `features/` | Feature-specific code grouped by domain: `admin`, `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`. |
-| `supabase/` | SQL migrations for the shared videos, contact inbox, and admin allowlist. |
+| `supabase/` | SQL migrations for shared videos, Q&A, the contact inbox, and the admin allowlist. |
 | `docs/archive/` | Historical notes that no longer describe the current app. |
 | `.github/workflows/` | CI checks for lint, tests, and the production build. |
 | `public/` | Static assets. |
@@ -94,11 +94,11 @@ Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Foot
   dashboard and the shared list is stored in Supabase. Playback happens on the
   dedicated `/watch?v=<id>` page; the grid never autoplays.
 - **Admin dashboard** — Supabase Auth sign-in at `/admin/login`, an allowlisted
-  `admin_users` table, video moderation, and a contact inbox. Q&A and site
-  details are read-only status pages because their data is not centralized yet.
-- **Q&A (local demo)** — a question feed with detail pages, voting, and answers.
-  Questions, votes, and answers are stored in `localStorage`, so they are
-  per-browser and are **not** shared between visitors yet.
+  `admin_users` table, video moderation, Q&A moderation, and a contact inbox.
+  Site details remain a read-only status page because they live in code.
+- **Q&A** — a shared question feed stored in Supabase. Visitors can read
+  published questions and submit a new question; they cannot answer, vote, or
+  edit. Answers, publication, and deletion happen in `/admin/qa`.
 - **Hebrew date** — computed in the browser with `@hebcal/core`, using the
   visitor's timezone, and refreshed automatically at local midnight.
 - **Pull to refresh** — on touch devices, pull down from the top of any page to
@@ -112,7 +112,7 @@ Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Foot
 - `next/font/google` (Heebo)
 - `@hebcal/core` and the Hebcal API (Hebrew dates, zmanim, Shabbat times)
 - Sefaria API (biblical text)
-- Supabase (shared video library, admin auth, contact inbox)
+- Supabase (shared video library, Q&A, admin auth, contact inbox)
 - lenis (smooth scrolling) · react-icons
 - Vitest (unit tests for time, date, and Israeli formatting helpers)
 
@@ -132,16 +132,20 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Supabase setup (videos, contact inbox, admin)
+### Supabase setup (videos, Q&A, contact inbox, admin)
 
-The public site runs without Supabase, but the shared video library, contact
-inbox, and admin dashboard need a Supabase project:
+The public site runs without Supabase, but the shared video library, Q&A,
+contact inbox, and admin dashboard need a Supabase project:
 
 1. Create a project at [supabase.com](https://supabase.com/).
-2. Run `supabase/migrations/20261130000000_admin_dashboard.sql` in the SQL
-   editor. It creates the `videos`, `contact_messages`, and `admin_users`
-   tables, enables RLS, and replaces the old public video insert/delete
-   policies. Visitors can still read videos; only admins can change them.
+2. Run both migrations in the SQL editor, in order:
+   - `supabase/migrations/20261130000000_admin_dashboard.sql` creates the
+     `videos`, `contact_messages`, and `admin_users` tables, enables RLS, and
+     replaces the old public video insert/delete policies.
+   - `supabase/migrations/20261130000100_qa_questions.sql` creates
+     `qa_questions`, enables RLS, and exposes only published questions to the
+     public. Questions are inserted through a server action with the service
+     role, so there is no anonymous insert policy.
 3. Create an email/password user in **Authentication → Users**.
 4. Allowlist that email for admin access:
 
@@ -196,8 +200,8 @@ return a friendly error until the inbox is configured.
   request.
 - Rotate `ADMIN_SESSION_SECRET` to invalidate every admin session immediately.
   Sessions last 8 hours.
-- The contact form has a honeypot and server-side validation. Add rate limiting
-  or a WAF rule at the edge before a public launch.
+- The contact and Q&A forms have a honeypot and server-side validation.
+  Add rate limiting or a WAF rule at the edge before a public launch.
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser or commit it.
 
 ## Customising the template
@@ -217,6 +221,10 @@ return a friendly error until the inbox is configured.
   submits through a server action to the `contact_messages` table. Review
   submissions at `/admin/messages`; the service role key and migration are
   required.
+- **Q&A** — public visitors submit questions through
+  `features/qa/actions.ts`; the row is created with status `new`. Publish it,
+  write an answer, archive it, or delete it at `/admin/qa`. Run the Q&A
+  migration first.
 - **Legal copy** — review `/accessibility`, `/privacy`, and `/terms` with the
   organisation's legal and accessibility advisers. The pages are templates.
 
@@ -235,9 +243,10 @@ return a friendly error until the inbox is configured.
 
 - [Hebcal](https://www.hebcal.com/) — zmanim, Shabbat times, Hebrew calendar.
 - [Sefaria](https://www.sefaria.org/) — biblical text (Hebrew).
-- [Supabase](https://supabase.com/) — shared videos, contact messages, admin
-  authentication, and the `admin_users` allowlist. Admin writes use the
-  server-only service role after the signed session is verified.
+- [Supabase](https://supabase.com/) — shared videos, Q&A questions and answers,
+  contact messages, admin authentication, and the `admin_users` allowlist.
+  Admin writes and public Q&A submissions use the server-only service role
+  after validation.
 - [YouTube](https://www.youtube.com/) — privacy-enhanced
   (`youtube-nocookie.com`) embeds on `/watch` only.
 - **Locale cookie** — `locale=he|en`, used by the pre-paint bootstrap and the
@@ -247,8 +256,8 @@ return a friendly error until the inbox is configured.
   also exist in `admin_users`.
 - **Cookie consent** — `n-menashe-cookie-consent` in `localStorage`. The record
   includes the schema version, analytics/marketing choices, and a timestamp.
-- **Browser storage** — Q&A questions, answers, and votes. These never leave
-  the device.
+- **Browser storage** — cookie-consent choices only. Q&A content is stored in
+  Supabase and is shared across visitors.
 
 Hebcal and Sefaria are free and need no API key.
 

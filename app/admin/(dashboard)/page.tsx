@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FiMail, FiVideo } from "react-icons/fi";
+import { FiHelpCircle, FiMail, FiVideo } from "react-icons/fi";
 
 import StatusBadge from "@/features/admin/components/StatusBadge";
 import StatusRow from "@/features/admin/components/StatusRow";
@@ -58,6 +58,16 @@ export default async function AdminOverviewPage() {
             {t("overview.stat.videos")}
           </span>
           <strong>{stats ? stats.videos : "—"}</strong>
+        </Link>
+
+        <Link href="/admin/qa" className="admin-stat-card">
+          <span className="admin-stat-icon" aria-hidden="true">
+            <FiHelpCircle />
+          </span>
+          <span className="admin-stat-label">
+            {t("overview.stat.questions")}
+          </span>
+          <strong>{stats ? stats.questions : "—"}</strong>
         </Link>
 
         <Link href="/admin/messages" className="admin-stat-card">
@@ -226,8 +236,8 @@ export default async function AdminOverviewPage() {
           <StatusRow
             label={t("overview.content.qa")}
             hint={t("overview.content.qaHint")}
-            state={t("status.local")}
-            tone="info"
+            state={t("status.active")}
+            tone="ok"
           />
           <StatusRow
             label={t("overview.content.site")}

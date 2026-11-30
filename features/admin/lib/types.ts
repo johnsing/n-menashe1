@@ -32,8 +32,16 @@ export interface ContactMessage {
 
 export interface AdminStats {
   videos: number;
+  questions: number;
   messages: number;
   newMessages: number;
+}
+
+export interface QaCounts {
+  all: number;
+  new: number;
+  published: number;
+  archived: number;
 }
 
 export interface MessageCounts {
