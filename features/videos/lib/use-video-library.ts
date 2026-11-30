@@ -1,15 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { Video } from "./video-data";
 import { isCloudLibraryEnabled } from "./supabase";
-import {
-  addSharedVideo,
-  fetchSharedVideos,
-  removeSharedVideo,
-  type AddVideoOutcome,
-} from "./video-store";
+import { fetchSharedVideos } from "./video-store";
 
 export type VideoLibraryStatus = "loading" | "ready" | "error";
 
@@ -55,59 +50,19 @@ export function useVideoLibrary(initialVideos: Video[]) {
     };
   }, []);
 
-  const { allVideos, storedOnly } = useMemo(() => {
+  const videos = useMemo(() => {
     const seedIds = new Set(initialVideos.map((video) => video.id));
     const storedOnlyVideos = storedVideos.filter(
       (video) => !seedIds.has(video.id),
     );
 
-    return {
-      allVideos: [...initialVideos, ...storedOnlyVideos],
-      storedOnly: storedOnlyVideos,
-    };
+    return [...initialVideos, ...storedOnlyVideos];
   }, [initialVideos, storedVideos]);
 
-  const addVideo = useCallback(
-    async (video: Video): Promise<AddVideoOutcome> => {
-      if (allVideos.some((entry) => entry.id === video.id)) {
-        return "duplicate";
-      }
-
-      try {
-        const outcome = await addSharedVideo(video);
-        if (outcome === "added") {
-          setStoredVideos((current) => [
-            ...current.filter((entry) => entry.id !== video.id),
-            video,
-          ]);
-        }
-        return outcome;
-      } catch {
-        return "unavailable";
-      }
-    },
-    [allVideos],
-  );
-
-  const removeVideo = useCallback(async (video: Video): Promise<boolean> => {
-    try {
-      await removeSharedVideo(video);
-      setStoredVideos((current) =>
-        current.filter((entry) => entry.id !== video.id),
-      );
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-
   return {
-    videos: allVideos,
-    storedVideos: storedOnly,
+    videos,
     isLoading: status === "loading",
     loadError,
     isConfigured: isCloudLibraryEnabled,
-    addVideo,
-    removeVideo,
   };
 }

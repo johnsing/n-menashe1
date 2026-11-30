@@ -93,6 +93,8 @@ const he = {
   "contact.submit": "שליחת הפנייה",
   "contact.sending": "שולח…",
   "contact.success": "הפנייה נשלחה. תודה! נחזור אליכם בהקדם.",
+  "contact.sendError":
+    "לא הצלחנו לשלוח את הפנייה. נסו שוב או כתבו לנו בדואר אלקטרוני.",
   "contact.errorSummary": "יש לתקן את השדות המסומנים לפני השליחה.",
   "contact.invalidEmail": "נא להזין כתובת דואר אלקטרוני תקינה.",
   "contact.invalidPhone": "נא להזין מספר טלפון ישראלי תקין.",
@@ -110,7 +112,7 @@ const he = {
   "contact.supportCta": "ליצירת קשר בנושא תמיכה",
   "contact.supportAmount": "החל מ־",
   "contact.formNote":
-    "הטופס להדגמה — חברו שירות דואר או API לפני עלייה לאוויר.",
+    "הפנייה נשלחת לתיבת הניהול של האתר ונשמרת בהתאם למדיניות הפרטיות.",
 } as const;
 
 export type MessageKey = keyof typeof he;
@@ -201,6 +203,8 @@ const en: Record<MessageKey, string> = {
   "contact.sending": "Sending…",
   "contact.success":
     "Your message was sent. Thank you! We will get back to you soon.",
+  "contact.sendError":
+    "We could not send your message. Please try again or email us directly.",
   "contact.errorSummary":
     "Please fix the highlighted fields before sending.",
   "contact.invalidEmail": "Please enter a valid email address.",
@@ -219,7 +223,7 @@ const en: Record<MessageKey, string> = {
   "contact.supportCta": "Contact us about support",
   "contact.supportAmount": "From ",
   "contact.formNote":
-    "This form is a template — connect an email service or API before launch.",
+    "Your message is delivered to the site admin inbox and handled under the privacy policy.",
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {

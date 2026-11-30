@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { usePathname } from "next/navigation";
 
 const THRESHOLD = 64;
 const MAX_PULL = 96;
@@ -16,7 +17,6 @@ type Phase = "idle" | "pulling" | "armed" | "refreshing";
 
 const IGNORE_SELECTOR = [
   '[role="dialog"]',
-  ".video-add-backdrop",
   ".qa-modal-backdrop",
   ".nav",
   ".tabbar",
@@ -33,6 +33,8 @@ function shouldIgnore(target: EventTarget | null) {
 }
 
 export default function PullToRefresh() {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
   const [phase, setPhase] = useState<Phase>("idle");
   const [pull, setPull] = useState(0);
 
@@ -54,6 +56,8 @@ export default function PullToRefresh() {
   }, []);
 
   useEffect(() => {
+    if (isAdminRoute) return;
+
     const reset = () => {
       trackingRef.current = false;
       draggingRef.current = false;
@@ -156,7 +160,7 @@ export default function PullToRefresh() {
       });
       window.removeEventListener("scroll", onScroll);
     };
-  }, [updatePhase, updatePull]);
+  }, [isAdminRoute, updatePhase, updatePull]);
 
   const isVisible = pull > 0 || phase === "refreshing";
   return (

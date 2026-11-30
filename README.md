@@ -16,7 +16,8 @@ before launch.
 | `app/` | App Router routes, layouts, and global styles. Public URLs come from this folder. |
 | `components/` | Shared shell and UI used across routes. |
 | `lib/` | Shared formatting, metadata, i18n, consent, and site configuration. |
-| `features/` | Feature-specific code grouped by domain: `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`. |
+| `features/` | Feature-specific code grouped by domain: `admin`, `home`, `contact`, `library`, `qa`, `videos`, and `zmanim`. |
+| `supabase/` | SQL migrations for the shared videos, contact inbox, and admin allowlist. |
 | `docs/archive/` | Historical notes that no longer describe the current app. |
 | `.github/workflows/` | CI checks for lint, tests, and the production build. |
 | `public/` | Static assets. |
@@ -88,9 +89,13 @@ Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Foot
 - **Tanakh library** — all 39 books (Torah, Nevi'im, Ketuvim). Pick a book,
   choose a chapter, and read the Hebrew text (RTL) from the free Sefaria API.
 - **Parashat** — weekly Torah portion pages with an aliyah reader.
-- **Videos** — a thumbnail grid of Torah and holiday lessons. Anyone can add a
-  video by its YouTube ID, and the shared list is stored in Supabase. Playback
-  happens on the dedicated `/watch?v=<id>` page; the grid never autoplays.
+- **Videos** — a thumbnail grid of Torah and holiday lessons. Visitors browse
+  and watch; adding or removing videos happens in the protected `/admin`
+  dashboard and the shared list is stored in Supabase. Playback happens on the
+  dedicated `/watch?v=<id>` page; the grid never autoplays.
+- **Admin dashboard** — Supabase Auth sign-in at `/admin/login`, an allowlisted
+  `admin_users` table, video moderation, and a contact inbox. Q&A and site
+  details are read-only status pages because their data is not centralized yet.
 - **Q&A (local demo)** — a question feed with detail pages, voting, and answers.
   Questions, votes, and answers are stored in `localStorage`, so they are
   per-browser and are **not** shared between visitors yet.
@@ -107,7 +112,7 @@ Imports use the `@/*` alias from `tsconfig.json`, for example `@/components/Foot
 - `next/font/google` (Heebo)
 - `@hebcal/core` and the Hebcal API (Hebrew dates, zmanim, Shabbat times)
 - Sefaria API (biblical text)
-- Supabase (shared video library)
+- Supabase (shared video library, admin auth, contact inbox)
 - lenis (smooth scrolling) · react-icons
 - Vitest (unit tests for time, date, and Israeli formatting helpers)
 
@@ -127,29 +132,73 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Supabase setup (video library)
+### Supabase setup (videos, contact inbox, admin)
 
-The rest of the app runs without Supabase. The shared video library needs a
-Supabase project:
+The public site runs without Supabase, but the shared video library, contact
+inbox, and admin dashboard need a Supabase project:
 
 1. Create a project at [supabase.com](https://supabase.com/).
-2. Create a `videos` table with `id` (text, primary key), `title` (text),
-   `speaker` (text), `category` (text — `Pasal-Ho` or `Numei-Ho`), and
-   `created_at` (timestamptz, default `now()`).
-3. Enable row-level security and add public `select`, `insert`, and `delete`
-   policies if visitors should be able to add and remove videos. Deletion in
-   the UI is guarded by a confirmation, but the policy itself is open.
-4. Copy the environment example and fill in your project values:
+2. Run `supabase/migrations/20261130000000_admin_dashboard.sql` in the SQL
+   editor. It creates the `videos`, `contact_messages`, and `admin_users`
+   tables, enables RLS, and replaces the old public video insert/delete
+   policies. Visitors can still read videos; only admins can change them.
+3. Create an email/password user in **Authentication → Users**.
+4. Allowlist that email for admin access:
+
+   ```sql
+   insert into public.admin_users (email)
+   values ('admin@example.com')
+   on conflict (email) do nothing;
+   ```
+
+5. Copy the environment example and fill in your project values:
 
    ```bash
    cp .env.example .env.local
    ```
 
+   - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+     (or the older `NEXT_PUBLIC_SUPABASE_ANON_KEY`) are public.
+   - `SUPABASE_SERVICE_ROLE_KEY` is **server-only** and bypasses RLS. Never
+     expose it with a `NEXT_PUBLIC_` prefix or commit it.
+   - `ADMIN_SESSION_SECRET` signs the admin session cookie. Use at least 32
+     random characters. On Windows:
+
+     ```powershell
+     node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+     ```
+
+6. Sign in at [http://localhost:3000/admin/login](http://localhost:3000/admin/login).
+
+To work on the admin UI locally without creating a Supabase Auth user, set
+`ADMIN_DEV_BYPASS=true` in `.env.local` and restart `npm run dev`. `/admin` then
+opens directly. The bypass only applies while `NODE_ENV=development`; production
+builds always require Supabase Auth and the `admin_users` allowlist. The service
+role key is still needed to load or change data.
+
+The dashboard is bilingual. Use the language button in the sidebar (or on the
+login page) to switch between Hebrew and English. The choice is stored in the
+same `locale` cookie as the public site, so the language follows you across the
+site and the dashboard.
+
 `NEXT_PUBLIC_SITE_URL` sets the canonical origin used by `metadataBase` and the
 generated Open Graph image. It defaults to `https://n-menashe.com`.
 
-If the Supabase values are missing, `/videos` shows a setup message and the rest
-of the site still works.
+If the public Supabase values are missing, `/videos` shows a setup message and
+the rest of the site still works. If the service role or session secret is
+missing, `/admin/login` explains which variables are needed. Contact submissions
+return a friendly error until the inbox is configured.
+
+### Admin access and security
+
+- Add or remove admin emails in `public.admin_users`. Access is re-checked on
+  every admin page and every server action, so removal takes effect on the next
+  request.
+- Rotate `ADMIN_SESSION_SECRET` to invalidate every admin session immediately.
+  Sessions last 8 hours.
+- The contact form has a honeypot and server-side validation. Add rate limiting
+  or a WAF rule at the edge before a public launch.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser or commit it.
 
 ## Customising the template
 
@@ -164,8 +213,10 @@ of the site still works.
 - **Colours and spacing** — edit the design tokens at the top of
   `app/globals.css`. `--accent-ink` is the dark-gold text colour for light
   surfaces; `--accent` is the bright gold for dark surfaces.
-- **Contact form** — `features/contact/ContactForm.tsx` validates locally and shows a
-  demo success state. Connect a server action, email API, or CRM before launch.
+- **Contact form** — `features/contact/ContactForm.tsx` validates locally and
+  submits through a server action to the `contact_messages` table. Review
+  submissions at `/admin/messages`; the service role key and migration are
+  required.
 - **Legal copy** — review `/accessibility`, `/privacy`, and `/terms` with the
   organisation's legal and accessibility advisers. The pages are templates.
 
@@ -184,11 +235,16 @@ of the site still works.
 
 - [Hebcal](https://www.hebcal.com/) — zmanim, Shabbat times, Hebrew calendar.
 - [Sefaria](https://www.sefaria.org/) — biblical text (Hebrew).
-- [Supabase](https://supabase.com/) — shared videos added through `/videos`.
+- [Supabase](https://supabase.com/) — shared videos, contact messages, admin
+  authentication, and the `admin_users` allowlist. Admin writes use the
+  server-only service role after the signed session is verified.
 - [YouTube](https://www.youtube.com/) — privacy-enhanced
   (`youtube-nocookie.com`) embeds on `/watch` only.
 - **Locale cookie** — `locale=he|en`, used by the pre-paint bootstrap and the
   client locale provider.
+- **Admin session** — `n-menashe-admin`, an HTTP-only signed cookie with an
+  8-hour lifetime. The signature uses `ADMIN_SESSION_SECRET`; the account must
+  also exist in `admin_users`.
 - **Cookie consent** — `n-menashe-cookie-consent` in `localStorage`. The record
   includes the schema version, analytics/marketing choices, and a timestamp.
 - **Browser storage** — Q&A questions, answers, and votes. These never leave
@@ -203,6 +259,8 @@ Vitest covers the pure time, date, and formatting helpers:
 - `features/zmanim/utils/wifiStatus.test.ts` — board status and countdown labels
 - `features/zmanim/lib/zmanim.test.ts` — timezone-aware Hebcal date keys
 - `features/qa/lib/qa-data.test.ts` — relative timestamps
+- `features/admin/lib/session.test.ts` — signed admin session round-trip,
+  expiry, and tamper rejection
 - `lib/format.test.ts` — Israeli phone, `₪` currency, and `DD/MM/YYYY` dates
 
 ## Accessibility notes
