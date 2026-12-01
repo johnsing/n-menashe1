@@ -1,5 +1,7 @@
 "use server";
 
+import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 import { getServiceSupabase } from "@/lib/supabase/server";
 
 export interface ContactSubmission {
@@ -15,7 +17,7 @@ export interface ContactSubmission {
 
 export type ContactSubmitResult =
   | { ok: true }
-  | { ok: false; error: "validation" | "unavailable" };
+  | { ok: false; error: "validation" | "unavailable" | "rate-limited" };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOPICS = new Set(["general", "accessibility", "content", "other"]);
@@ -30,6 +32,15 @@ export async function submitContactMessage(
   // Hidden honeypot. Bots that fill every field get a silent success.
   if (typeof input.website === "string" && input.website.trim()) {
     return { ok: true };
+  }
+
+  const ip = await getClientIp();
+  const rate = consumeRateLimit(
+    `contact:${ip}`,
+    RATE_LIMITS.contactMessage,
+  );
+  if (!rate.allowed) {
+    return { ok: false, error: "rate-limited" };
   }
 
   const name = String(input.name ?? "")

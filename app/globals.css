@@ -7686,6 +7686,9 @@ body:has(.admin-root) .cookie-backdrop {
 }
 
 .admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   align-self: flex-start;
   color: var(--muted);
   font-size: 0.85rem;
@@ -7696,6 +7699,10 @@ body:has(.admin-root) .cookie-backdrop {
 .admin-back-link:hover {
   color: var(--fg);
   text-decoration: underline;
+}
+
+.admin-shell[dir="rtl"] .admin-back-link svg {
+  transform: scaleX(-1);
 }
 
 .admin-form {

@@ -146,6 +146,9 @@ contact inbox, and admin dashboard need a Supabase project:
      `qa_questions`, enables RLS, and exposes only published questions to the
      public. Questions are inserted through a server action with the service
      role, so there is no anonymous insert policy.
+   - `supabase/migrations/20261201000000_qa_public_columns.sql` revokes the
+     public `asker_email` column so anonymous PostgREST queries cannot read
+     contact details, even on published questions.
 3. Create an email/password user in **Authentication → Users**.
 4. Allowlist that email for admin access:
 
@@ -200,8 +203,14 @@ return a friendly error until the inbox is configured.
   request.
 - Rotate `ADMIN_SESSION_SECRET` to invalidate every admin session immediately.
   Sessions last 8 hours.
-- The contact and Q&A forms have a honeypot and server-side validation.
-  Add rate limiting or a WAF rule at the edge before a public launch.
+- The contact and Q&A forms have a honeypot, server-side validation, and an
+  in-memory per-IP rate limit. Admin sign-in is rate-limited too. The limiter is
+  per server instance, so add an edge/WAF rule as well when the site grows.
+- Every response gets a Content Security Policy plus HSTS, `nosniff`,
+  clickjacking, and referrer headers (`next.config.ts`). Admin responses are
+  marked `noindex` and `no-store`.
+- Public Q&A reads request only non-private columns, and the privacy migration
+  removes `asker_email` from the anon/authenticated grants.
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser or commit it.
 
 ## Customising the template
@@ -270,6 +279,8 @@ Vitest covers the pure time, date, and formatting helpers:
 - `features/qa/lib/qa-data.test.ts` — relative timestamps
 - `features/admin/lib/session.test.ts` — signed admin session round-trip,
   expiry, and tamper rejection
+- `features/admin/lib/messages.test.ts` — Hebrew/English copy parity
+- `lib/rate-limit.test.ts` — form rate limits, window resets, and key isolation
 - `lib/format.test.ts` — Israeli phone, `₪` currency, and `DD/MM/YYYY` dates
 
 ## Accessibility notes

@@ -7,8 +7,11 @@ import {
   type QaQuestion,
 } from "./qa-data";
 
+// Public reads must never request asker_email. A follow-up migration also
+// revokes the column privilege from anon/authenticated, so a direct PostgREST
+// query cannot bypass this list.
 const QUESTION_COLUMNS =
-  "id, title, details, asker_name, asker_email, tags, answer, status, created_at, updated_at";
+  "id, title, details, asker_name, tags, answer, status, created_at, updated_at";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

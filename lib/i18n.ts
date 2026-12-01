@@ -95,6 +95,8 @@ const he = {
   "contact.success": "הפנייה נשלחה. תודה! נחזור אליכם בהקדם.",
   "contact.sendError":
     "לא הצלחנו לשלוח את הפנייה. נסו שוב או כתבו לנו בדואר אלקטרוני.",
+  "contact.rateLimited":
+    "נשלחו יותר מדי פניות מהחיבור הזה. המתינו מספר דקות ונסו שוב.",
   "contact.errorSummary": "יש לתקן את השדות המסומנים לפני השליחה.",
   "contact.invalidEmail": "נא להזין כתובת דואר אלקטרוני תקינה.",
   "contact.invalidPhone": "נא להזין מספר טלפון ישראלי תקין.",
@@ -205,6 +207,8 @@ const en: Record<MessageKey, string> = {
     "Your message was sent. Thank you! We will get back to you soon.",
   "contact.sendError":
     "We could not send your message. Please try again or email us directly.",
+  "contact.rateLimited":
+    "Too many messages were sent from this connection. Please wait a few minutes and try again.",
   "contact.errorSummary":
     "Please fix the highlighted fields before sending.",
   "contact.invalidEmail": "Please enter a valid email address.",

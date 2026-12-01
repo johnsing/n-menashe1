@@ -33,7 +33,7 @@ export default async function NewQuestionPage() {
       <section className="admin-card" aria-labelledby="admin-new-question-title">
         <div className="admin-card-head">
           <div>
-            <p className="admin-kicker">{t("qa.form.title")}</p>
+            <p className="admin-kicker">{t("qa.form.kicker")}</p>
             <h2 id="admin-new-question-title">{t("qa.newTitle")}</h2>
           </div>
         </div>
