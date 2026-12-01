@@ -75,6 +75,8 @@ const he = {
   "login.error.notConfigured":
     "כניסת המנהלים אינה מוגדרת. הוסיפו את משתני הסביבה של Supabase ונסו שוב.",
   "login.error.credentials": "דואר אלקטרוני או סיסמה שגויים.",
+  "login.error.rateLimited":
+    "בוצעו יותר מדי ניסיונות כניסה. המתינו מספר דקות ונסו שוב.",
   "login.error.forbidden": "לחשבון הזה אין הרשאת ניהול.",
   "login.error.session":
     "לא ניתן ליצור סשן ניהול. בדקו את ADMIN_SESSION_SECRET ונסו שוב.",
@@ -399,6 +401,8 @@ const en: Record<AdminMessageKey, string> = {
   "login.error.notConfigured":
     "Admin sign-in is not configured. Add the Supabase environment variables and try again.",
   "login.error.credentials": "Incorrect email or password.",
+  "login.error.rateLimited":
+    "Too many sign-in attempts. Please wait a few minutes and try again.",
   "login.error.forbidden": "This account does not have admin permission.",
   "login.error.session":
     "Cannot create an admin session. Check ADMIN_SESSION_SECRET and try again.",

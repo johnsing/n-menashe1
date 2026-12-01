@@ -120,7 +120,11 @@ export default function ContactForm() {
 
       if (!result.ok) {
         setStatus("error");
-        setSubmitError(t("contact.sendError"));
+        setSubmitError(
+          result.error === "rate-limited"
+            ? t("contact.rateLimited")
+            : t("contact.sendError"),
+        );
         return;
       }
 

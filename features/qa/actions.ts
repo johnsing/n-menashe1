@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 import { getServiceSupabase } from "@/lib/supabase/server";
 
 import { parseTagInput } from "./lib/qa-data";
@@ -25,6 +27,19 @@ export async function askQuestionAction(
       status: "success",
       message:
         "Thank you — your question was sent to the site team for review.",
+    };
+  }
+
+  const ip = await getClientIp();
+  const rate = consumeRateLimit(`qa:${ip}`, RATE_LIMITS.qaQuestion);
+  if (!rate.allowed) {
+    const minutes = Math.max(
+      1,
+      Math.ceil(rate.retryAfterSeconds / 60),
+    );
+    return {
+      status: "error",
+      message: `Too many questions were sent from this connection. Please try again in about ${minutes} minute(s).`,
     };
   }
 

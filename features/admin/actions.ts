@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 import {
   isQaStatus,
   parseTagInput,
@@ -119,6 +121,16 @@ export async function loginAction(
   formData: FormData,
 ): Promise<LoginState> {
   const { t } = await getAdminI18n();
+
+  const ip = await getClientIp();
+  const rate = consumeRateLimit(
+    `admin-login:${ip}`,
+    RATE_LIMITS.adminLogin,
+  );
+  if (!rate.allowed) {
+    return { error: t("login.error.rateLimited") };
+  }
+
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
