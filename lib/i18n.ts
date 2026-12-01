@@ -70,6 +70,20 @@ const he = {
   "home.qa.desc": "לשאול, לענות וללמוד יחד.",
   "home.contact.title": "צור קשר",
   "home.contact.desc": "נשמח לשמוע מכם, גם בנושאי נגישות.",
+  "home.heroPlace": "ירושלים, ישראל",
+  "home.heroValues": "תורה · תפילה · קהילה",
+  "home.about.kicker": "הבית שלנו",
+  "home.about.title": "תורה שנפגשת עם החיים.",
+  "home.about.lede":
+    "אנחנו מאמינים שלימוד תורה אינו רק עמוד בספר — הוא דרך לחיות, לשאול ולפגוש אחרים.",
+  "home.about.body":
+    "מזמני היום והתנ״ך השלם ועד שיעורים ושאלות של קהילה — כל מה שנבנה כאן נועד להפוך את התורה לנגישה, מדויקת ופתוחה לכל לומד.",
+  "home.about.torah.title": "תורה",
+  "home.about.torah.desc": "טקסטים, פרשות וספרים במקום אחד.",
+  "home.about.prayer.title": "תפילה",
+  "home.about.prayer.desc": "זמני היום והלכה, בלי לנחש.",
+  "home.about.community.title": "קהילה",
+  "home.about.community.desc": "שאלות, שיעורים ושיחה שלומדת יחד.",
   "contact.title": "צור קשר",
   "contact.lede":
     "יש לכם שאלה, הצעה או בקשה בנושא נגישות? כתבו לנו ונחזור אליכם.",
@@ -181,6 +195,21 @@ const en: Record<MessageKey, string> = {
   "home.contact.title": "Contact",
   "home.contact.desc":
     "We would love to hear from you, including accessibility requests.",
+  "home.heroPlace": "Jerusalem, Israel",
+  "home.heroValues": "Torah · Prayer · Community",
+  "home.about.kicker": "Our home",
+  "home.about.title": "Torah that meets life.",
+  "home.about.lede":
+    "We believe learning Torah is not only a page in a book — it is a way to live, ask, and meet others.",
+  "home.about.body":
+    "From daily times and the complete Tanakh to classes and community questions, everything here is built to make Torah accessible, precise, and open to every learner.",
+  "home.about.torah.title": "Torah",
+  "home.about.torah.desc": "Texts, weekly portions, and books in one place.",
+  "home.about.prayer.title": "Prayer",
+  "home.about.prayer.desc": "Daily times and halacha, without guessing.",
+  "home.about.community.title": "Community",
+  "home.about.community.desc":
+    "Questions, classes, and learning together.",
   "contact.title": "Contact us",
   "contact.lede":
     "Have a question, suggestion, or accessibility request? Write to us and we will get back to you.",
