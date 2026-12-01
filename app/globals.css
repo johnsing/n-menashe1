@@ -3695,18 +3695,6 @@ a.card:active {
   }
 }
 
-/* Push page content up so the bar never covers the footer */
-body {
-  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-}
-
-@media (min-width: 1024px) {
-  /* on desktop the floating bar is small relative to the page; breathe a bit */
-  body {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 /* ---------- Zmanim train timetable board ---------- */
 .board {
   background: #0d0d0f;
