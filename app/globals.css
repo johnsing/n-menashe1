@@ -8245,6 +8245,7 @@ body:has(.admin-root) .cookie-backdrop {
   color: var(--muted);
   font-size: 0.8rem;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 
@@ -8429,6 +8430,7 @@ body:has(.admin-root) .cookie-backdrop {
   color: var(--muted);
   font-size: 0.85rem;
   -webkit-box-orient: vertical;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
 }
 
