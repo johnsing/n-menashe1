@@ -11,6 +11,7 @@ import { requireAdmin } from "@/features/admin/lib/auth";
 import { formatAdminDateTime } from "@/features/admin/lib/format";
 import { getAdminI18n } from "@/features/admin/lib/i18n";
 import { formatAdminMessage } from "@/features/admin/lib/messages";
+import type { QaQuestion } from "@/features/qa/lib/qa-data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getAdminI18n();
@@ -41,7 +42,14 @@ export default async function EditQuestionPage({
   const created = firstValue(query.created);
   const updated = firstValue(query.updated);
 
-  const question = await getAdminQuestion(id).catch(() => null);
+  let question: QaQuestion | null = null;
+  let loadFailed = false;
+
+  try {
+    question = await getAdminQuestion(id);
+  } catch {
+    loadFailed = true;
+  }
 
   if (!question) {
     return (
@@ -51,10 +59,16 @@ export default async function EditQuestionPage({
           {t("qa.back")}
         </Link>
 
-        <div className="admin-empty" role="alert">
-          <p>{t("qa.notFound")}</p>
-          <p className="admin-hint">{t("qa.notFoundHint")}</p>
-        </div>
+        {loadFailed ? (
+          <p className="admin-alert admin-alert-warning" role="alert">
+            {t("qa.loadError")}
+          </p>
+        ) : (
+          <div className="admin-empty" role="alert">
+            <p>{t("qa.notFound")}</p>
+            <p className="admin-hint">{t("qa.notFoundHint")}</p>
+          </div>
+        )}
       </div>
     );
   }
@@ -106,7 +120,7 @@ export default async function EditQuestionPage({
       <section className="admin-card" aria-labelledby="admin-question-form-title">
         <div className="admin-card-head">
           <div>
-            <p className="admin-kicker">{t("qa.form.title")}</p>
+            <p className="admin-kicker">{t("qa.form.kicker")}</p>
             <h2 id="admin-question-form-title">{t("qa.editTitle")}</h2>
           </div>
           <span className="admin-hint">

@@ -262,6 +262,7 @@ const he = {
   "qa.status.new": "ממתינה",
   "qa.status.published": "מפורסמת",
   "qa.status.archived": "בארכיון",
+  "qa.form.kicker": "שאלה",
   "qa.form.title": "כותרת השאלה",
   "qa.form.titlePlaceholder":
     "למשל: מה פירוש „חסד” בבראשית כ״ד?",
@@ -587,6 +588,7 @@ const en: Record<AdminMessageKey, string> = {
   "qa.status.new": "Awaiting review",
   "qa.status.published": "Published",
   "qa.status.archived": "Archived",
+  "qa.form.kicker": "Question",
   "qa.form.title": "Question title",
   "qa.form.titlePlaceholder":
     "For example: What does “chesed” mean in Genesis 24?",
