@@ -5466,8 +5466,16 @@ a.card:active {
 }
 
 .qa-empty-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   min-height: 44px;
   margin-top: 0.55rem;
+}
+
+.qa-empty-reset svg {
+  flex: none;
 }
 
 /* ---------- Ask dialog ---------- */
