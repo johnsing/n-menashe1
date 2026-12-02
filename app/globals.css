@@ -6901,6 +6901,35 @@ a.card:active {
   }
 }
 
+/* Phones get a compact icon-only badge; the label remains available to
+   screen readers through the live region. */
+@media (max-width: 640px) {
+  .ptr {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .ptr-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .ptr-icon {
+    font-size: 1.1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ptr,
   .ptr-icon {

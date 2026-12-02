@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { usePathname } from "next/navigation";
+import { FiArrowDown, FiRefreshCw } from "react-icons/fi";
 
 const THRESHOLD = 64;
 const MAX_PULL = 96;
@@ -180,7 +181,7 @@ export default function PullToRefresh() {
       aria-hidden={!isVisible}
     >
       <span className="ptr-icon" aria-hidden="true">
-        {phase === "refreshing" ? "◌" : "↓"}
+        {phase === "refreshing" ? <FiRefreshCw /> : <FiArrowDown />}
       </span>
       <span className="ptr-label">
         {phase === "refreshing"
