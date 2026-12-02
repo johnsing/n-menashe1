@@ -30,7 +30,11 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       root
       options={{
         autoRaf: true,
-        syncTouch: true,
+        // Touch scrolling stays native: Lenis's syncTouch intercepts touchmove
+        // and scrolls the window itself, which makes gestures inside nested
+        // scrollers such as the Q&A dialog move the wrong way (and is unstable
+        // on older iOS).
+        syncTouch: false,
         smoothWheel: !reducedMotion,
       }}
     >

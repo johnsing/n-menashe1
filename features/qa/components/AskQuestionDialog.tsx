@@ -33,6 +33,7 @@ export default function AskQuestionDialog({
   return (
     <div
       className="qa-modal-backdrop"
+      data-lenis-prevent="true"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -40,6 +41,7 @@ export default function AskQuestionDialog({
       <div
         ref={dialogRef}
         className="qa-modal"
+        data-lenis-prevent="true"
         role="dialog"
         aria-modal="true"
         aria-labelledby="qa-modal-title"

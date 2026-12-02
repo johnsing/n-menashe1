@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
 
 import CookieConsent from "@/components/CookieConsent";
 import Footer from "@/components/Footer";
@@ -14,6 +14,14 @@ import "./globals.css";
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
   variable: "--font-heebo",
+  display: "swap",
+});
+
+// Editorial serif used for display headings; it has a true Hebrew face.
+const frankRuhl = Frank_Ruhl_Libre({
+  subsets: ["hebrew", "latin"],
+  weight: ["400", "700"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -61,7 +69,7 @@ export default function RootLayout({
     <html
       lang="he"
       dir="rtl"
-      className={heebo.variable}
+      className={`${heebo.variable} ${frankRuhl.variable}`}
       suppressHydrationWarning
     >
       <head>
