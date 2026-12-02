@@ -11,10 +11,15 @@ import LocaleProvider from "@/components/providers/LocaleProvider";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import "./globals.css";
 
+// Both fonts live in the root layout, so Next.js would preload every subset on
+// every route. Chrome then warns about the faces a page does not paint within a
+// few seconds. Let the CSS request only the faces each page actually uses;
+// `display: swap` keeps text readable while they load.
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
   variable: "--font-heebo",
   display: "swap",
+  preload: false,
 });
 
 // Editorial serif used for display headings; it has a true Hebrew face.
@@ -23,6 +28,7 @@ const frankRuhl = Frank_Ruhl_Libre({
   weight: ["400", "700"],
   variable: "--font-display",
   display: "swap",
+  preload: false,
 });
 
 const siteUrl =
