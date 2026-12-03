@@ -1,0 +1,222 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildSiddurTree,
+  countLeaves,
+  decodeEntities,
+  flattenLeaves,
+  prayerCountLabel,
+  resolveSiddurPath,
+  slugify,
+  type RawSiddurNode,
+} from "./schema";
+
+const fixture: RawSiddurNode[] = [
+  {
+    titles: [
+      { lang: "en", text: "Weekday" },
+      { lang: "he", text: "ימי חול" },
+    ],
+    nodes: [
+      {
+        titles: [
+          { lang: "en", text: "Shacharit" },
+          { lang: "he", text: "שחרית" },
+        ],
+        nodes: [
+          {
+            nodeType: "JaggedArrayNode",
+            titles: [
+              { lang: "en", text: "Modeh Ani" },
+              { lang: "he", text: "מודה אני" },
+            ],
+          },
+          {
+            nodeType: "JaggedArrayNode",
+            titles: [
+              { lang: "en", text: "Mourner's Kaddish" },
+              { lang: "he", text: "קדיש יתום" },
+            ],
+          },
+          {
+            nodeType: "JaggedArrayNode",
+            titles: [
+              { lang: "en", text: "Mourners Kaddish" },
+              { lang: "he", text: "קדיש יתום" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    titles: [
+      { lang: "en", text: "Additional Prayers " },
+      { lang: "he", text: "תוספות" },
+    ],
+    nodes: [
+      {
+        nodeType: "JaggedArrayNode",
+        titles: [{ lang: "en", text: "Six Rememberances" }],
+      },
+    ],
+  },
+  {
+    nodeType: "JaggedArrayNode",
+    titles: [{ lang: "en", text: "Various Prayers &amp; Segulot" }],
+  },
+];
+
+describe("decodeEntities", () => {
+  it("decodes named, decimal and hex entities", () => {
+    expect(decodeEntities("&amp; &#39; &#x27; &nbsp;")).toBe("& ' '  ");
+  });
+
+  it("leaves unknown entities alone", () => {
+    expect(decodeEntities("&unknown;")).toBe("&unknown;");
+  });
+});
+
+describe("slugify", () => {
+  it("creates readable ASCII slugs", () => {
+    expect(slugify("Motzi, Matzah")).toBe("motzi-matzah");
+    expect(slugify("& Test")).toBe("and-test");
+    expect(slugify("Mourner's Kaddish")).toBe("mourners-kaddish");
+  });
+
+  it("returns an empty string for Hebrew-only titles", () => {
+    expect(slugify("ציצית")).toBe("");
+  });
+});
+
+describe("buildSiddurTree", () => {
+  const tree = buildSiddurTree(fixture, "Siddur Test");
+
+  it("builds groups, leaves and Hebrew titles", () => {
+    expect(tree).toHaveLength(3);
+    expect(tree[0]).toMatchObject({
+      title: "Weekday",
+      heTitle: "ימי חול",
+      slug: "weekday",
+      ref: "Siddur Test, Weekday",
+      leafCount: 3,
+      depth: 0,
+      path: ["weekday"],
+    });
+    expect(tree[0].children[0].ref).toBe(
+      "Siddur Test, Weekday, Shacharit",
+    );
+    expect(tree[0].children[0].children[0].ref).toBe(
+      "Siddur Test, Weekday, Shacharit, Modeh Ani",
+    );
+  });
+
+  it("keeps slug collisions unique without dropping different refs", () => {
+    const kaddishes = tree[0].children[0].children.slice(1);
+    expect(kaddishes.map((node) => node.slug)).toEqual([
+      "mourners-kaddish",
+      "mourners-kaddish-2",
+    ]);
+    expect(kaddishes.map((node) => node.ref)).toEqual([
+      "Siddur Test, Weekday, Shacharit, Mourner's Kaddish",
+      "Siddur Test, Weekday, Shacharit, Mourners Kaddish",
+    ]);
+  });
+
+  it("collapses exact duplicate sibling refs", () => {
+    const withDuplicates = buildSiddurTree(
+      [
+        {
+          titles: [{ lang: "en", text: "Musaf" }],
+          nodes: [
+            { titles: [{ lang: "en", text: "Mourner's Kaddish" }] },
+            { titles: [{ lang: "en", text: "Mourner's Kaddish" }] },
+            { titles: [{ lang: "en", text: "Kaddish Shalem" }] },
+          ],
+        },
+      ],
+      "Siddur Test",
+    );
+
+    expect(withDuplicates[0].children.map((node) => node.title)).toEqual([
+      "Mourner's Kaddish",
+      "Kaddish Shalem",
+    ]);
+    expect(withDuplicates[0].leafCount).toBe(2);
+  });
+
+  it("preserves trailing spaces in refs but trims display titles", () => {
+    expect(tree[1].title).toBe("Additional Prayers");
+    expect(tree[1].ref).toBe("Siddur Test, Additional Prayers ");
+    expect(tree[1].children[0].ref).toBe(
+      "Siddur Test, Additional Prayers , Six Rememberances",
+    );
+  });
+
+  it("decodes entities for display and slugs", () => {
+    expect(tree[2].title).toBe("Various Prayers & Segulot");
+    expect(tree[2].slug).toBe("various-prayers-and-segulot");
+  });
+
+  it("prefers Sefaria's primary title for display and refs", () => {
+    const withAlternates = buildSiddurTree(
+      [
+        {
+          nodeType: "JaggedArrayNode",
+          titles: [
+            { lang: "en", text: "Alternate Name" },
+            { lang: "en", text: "Primary Name", primary: true },
+            { lang: "he", text: "שם" },
+          ],
+        },
+      ],
+      "Siddur Test",
+    );
+
+    expect(withAlternates[0].title).toBe("Primary Name");
+    expect(withAlternates[0].ref).toBe("Siddur Test, Primary Name");
+  });
+});
+
+describe("navigation helpers", () => {
+  const tree = buildSiddurTree(fixture, "Siddur Test");
+
+  it("resolves a slug path to a node and its trail", () => {
+    const resolved = resolveSiddurPath(tree, [
+      "weekday",
+      "shacharit",
+      "mourners-kaddish-2",
+    ]);
+    expect(resolved?.node.title).toBe("Mourners Kaddish");
+    expect(resolved?.trail.map((node) => node.title)).toEqual([
+      "Weekday",
+      "Shacharit",
+      "Mourners Kaddish",
+    ]);
+  });
+
+  it("rejects unknown or incomplete paths", () => {
+    expect(resolveSiddurPath(tree, [])).toBeNull();
+    expect(resolveSiddurPath(tree, ["weekday", "nope"])).toBeNull();
+    expect(
+      resolveSiddurPath(tree, ["weekday", "shacharit", "modeh-ani", "extra"]),
+    ).toBeNull();
+  });
+
+  it("flattens leaves in reading order and counts them", () => {
+    const leaves = flattenLeaves(tree);
+    expect(leaves.map((leaf) => leaf.title)).toEqual([
+      "Modeh Ani",
+      "Mourner's Kaddish",
+      "Mourners Kaddish",
+      "Six Rememberances",
+      "Various Prayers & Segulot",
+    ]);
+    expect(countLeaves(tree)).toBe(5);
+  });
+
+  it("labels prayer counts in Hebrew", () => {
+    expect(prayerCountLabel(1)).toBe("תפילה אחת");
+    expect(prayerCountLabel(5)).toBe("5 תפילות");
+  });
+});

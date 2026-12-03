@@ -24,11 +24,3 @@ export async function fetchSefariaVerses(
   const { he, error } = (await sefariaResponse.json()) as SefariaTextResponse;
   return error || !he ? null : flattenText(he);
 }
-
-const ALLOWED_TAG = /^<\/?(?:b|i|em|strong|small|sup|u)\s*>$/i;
-
-export function sanitizeSefariaHtml(html: string): string {
-  return html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<[^>]+>/g, (tag) => (ALLOWED_TAG.test(tag) ? tag : ""));
-}

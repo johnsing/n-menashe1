@@ -1,0 +1,206 @@
+// Pure helpers that turn Sefaria's siddur schema into a navigable tree.
+// Titles are kept verbatim for refs (some include meaningful trailing spaces),
+// while display titles are trimmed and decoded.
+
+export interface RawSiddurTitle {
+  lang?: string;
+  text?: string;
+  primary?: boolean;
+}
+
+export interface RawSiddurNode {
+  nodeType?: string;
+  key?: string;
+  titles?: RawSiddurTitle[];
+  nodes?: RawSiddurNode[];
+}
+
+export interface RawSiddurIndex {
+  title?: string;
+  schema?: { nodes?: RawSiddurNode[] };
+}
+
+export interface SiddurNode {
+  title: string;
+  heTitle: string;
+  slug: string;
+  /** Full Sefaria ref, e.g. "Siddur Ashkenaz, Weekday, Shacharit, ...". */
+  ref: string;
+  /** Slug path from the nusach root, e.g. ["weekday", "shacharit"]. */
+  path: string[];
+  children: SiddurNode[];
+  /** Number of prayers at or below this node. */
+  leafCount: number;
+  depth: number;
+}
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+export function decodeEntities(value: string): string {
+  return value.replace(
+    /&(#x?[0-9a-f]+|[a-z][a-z0-9]+);/gi,
+    (match, code: string) => {
+      if (code.startsWith("#")) {
+        const isHex = code[1]?.toLowerCase() === "x";
+        const number = Number.parseInt(
+          code.slice(isHex ? 2 : 1),
+          isHex ? 16 : 10,
+        );
+        if (Number.isFinite(number) && number > 0 && number <= 0x10ffff) {
+          return String.fromCodePoint(number);
+        }
+        return match;
+      }
+      return NAMED_ENTITIES[code.toLowerCase()] ?? match;
+    },
+  );
+}
+
+function titleText(node: RawSiddurNode, lang: "en" | "he"): string {
+  // Prefer Sefaria's primary title; it is the one used in canonical refs.
+  const titles = node.titles?.filter((title) => title.lang === lang) ?? [];
+  return titles.find((title) => title.primary)?.text ?? titles[0]?.text ?? "";
+}
+
+function cleanTitle(value: string): string {
+  return decodeEntities(value).replace(/\s+/g, " ").trim();
+}
+
+function displayTitle(node: RawSiddurNode, index: number): string {
+  return (
+    cleanTitle(titleText(node, "en")) ||
+    cleanTitle(node.key ?? "") ||
+    cleanTitle(titleText(node, "he")) ||
+    `Section ${index + 1}`
+  );
+}
+
+/** The exact title Sefaria expects in a ref, preserving trailing spaces. */
+function refTitle(node: RawSiddurNode): string {
+  return (
+    decodeEntities(titleText(node, "en")) ||
+    decodeEntities(node.key ?? "") ||
+    decodeEntities(titleText(node, "he"))
+  );
+}
+
+export function slugify(value: string): string {
+  return decodeEntities(value)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/['’"]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function uniqueSlug(base: string, used: Set<string>): string {
+  const safeBase = base || "section";
+  if (!used.has(safeBase)) return safeBase;
+  let suffix = 2;
+  while (used.has(`${safeBase}-${suffix}`)) suffix += 1;
+  return `${safeBase}-${suffix}`;
+}
+
+export function buildSiddurTree(
+  rawNodes: RawSiddurNode[],
+  bookTitle: string,
+): SiddurNode[] {
+  return buildNodes(rawNodes, bookTitle, [], 0);
+}
+
+function buildNodes(
+  rawNodes: RawSiddurNode[],
+  parentRef: string,
+  parentPath: string[],
+  depth: number,
+): SiddurNode[] {
+  const used = new Set<string>();
+
+  // Sefaria repeats some schema nodes verbatim (for example Mourner's Kaddish
+  // under Musaf LeShabbat); the numbered repeats are empty. Keeping one copy
+  // avoids links that open a blank prayer.
+  const seenRefs = new Set<string>();
+  const uniqueNodes = rawNodes.filter((raw) => {
+    const title = refTitle(raw);
+    if (!title) return true;
+    if (seenRefs.has(title)) return false;
+    seenRefs.add(title);
+    return true;
+  });
+
+  return uniqueNodes.map((raw, index) => {
+    const title = displayTitle(raw, index);
+    const heTitle = cleanTitle(titleText(raw, "he"));
+    const slug = uniqueSlug(slugify(title) || `section-${index + 1}`, used);
+    used.add(slug);
+
+    const ref = `${parentRef}, ${refTitle(raw) || title}`;
+    const path = [...parentPath, slug];
+    const children =
+      Array.isArray(raw.nodes) && raw.nodes.length > 0
+        ? buildNodes(raw.nodes, ref, path, depth + 1)
+        : [];
+    const leafCount =
+      children.length > 0
+        ? children.reduce((sum, child) => sum + child.leafCount, 0)
+        : 1;
+
+    return {
+      title,
+      heTitle,
+      slug,
+      ref,
+      path,
+      children,
+      leafCount,
+      depth,
+    };
+  });
+}
+
+export interface ResolvedSiddurPath {
+  node: SiddurNode;
+  trail: SiddurNode[];
+}
+
+export function resolveSiddurPath(
+  nodes: SiddurNode[],
+  segments: string[],
+): ResolvedSiddurPath | null {
+  if (segments.length === 0) return null;
+
+  let level = nodes;
+  const trail: SiddurNode[] = [];
+
+  for (const segment of segments) {
+    const node = level.find((entry) => entry.slug === segment);
+    if (!node) return null;
+    trail.push(node);
+    level = node.children;
+  }
+
+  return { node: trail[trail.length - 1], trail };
+}
+
+export function flattenLeaves(nodes: SiddurNode[]): SiddurNode[] {
+  return nodes.flatMap((node) =>
+    node.children.length > 0 ? flattenLeaves(node.children) : [node],
+  );
+}
+
+export function countLeaves(nodes: SiddurNode[]): number {
+  return nodes.reduce((sum, node) => sum + node.leafCount, 0);
+}
+
+export function prayerCountLabel(count: number): string {
+  return count === 1 ? "תפילה אחת" : `${count} תפילות`;
+}

@@ -4,10 +4,8 @@ import type { Metadata } from "next";
 import { getBook } from "@/features/library/data/tanakh";
 import { SECTION_HEBREW, coverVars } from "@/features/library/bookDesign";
 import { pageMetadata } from "@/lib/metadata";
-import {
-  fetchSefariaVerses,
-  sanitizeSefariaHtml,
-} from "@/features/library/sefaria";
+import { fetchSefariaVerses } from "@/features/library/sefaria";
+import { sanitizeSefariaHtml } from "@/lib/sefaria-html";
 
 export const revalidate = 86400;
 

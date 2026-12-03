@@ -52,18 +52,39 @@ export default function LibraryPage() {
     <div className="container library-page" lang="en" dir="ltr">
       <header className="hero library-hero">
         <h1>Library</h1>
-        <Link href="/library/parashat" className="parashat-plaque">
-          <span className="parashat-plaque-mark" aria-hidden="true">
-            ✦
-          </span>
-          <span className="parashat-plaque-text">
-            <strong>Parashat HaShavua</strong>
-            <small>The week&rsquo;s Torah portion, read by aliyah</small>
-          </span>
-          <span className="parashat-plaque-arrow" aria-hidden="true">
-            →
-          </span>
-        </Link>
+        <div className="library-plaques">
+          <Link href="/library/parashat" className="parashat-plaque">
+            <span className="parashat-plaque-mark" aria-hidden="true">
+              ✦
+            </span>
+            <span className="parashat-plaque-text">
+              <strong>Parashat HaShavua</strong>
+              <small>The week&rsquo;s Torah portion, read by aliyah</small>
+            </span>
+            <span className="parashat-plaque-arrow" aria-hidden="true">
+              →
+            </span>
+          </Link>
+
+          <Link href="/siddur" className="parashat-plaque">
+            <span
+              className="parashat-plaque-mark"
+              aria-hidden="true"
+              lang="he"
+            >
+              ס
+            </span>
+            <span className="parashat-plaque-text">
+              <strong>Siddur</strong>
+              <small>
+                Three nuschaot — Ashkenaz, Sefard, Edot HaMizrach
+              </small>
+            </span>
+            <span className="parashat-plaque-arrow" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </div>
       </header>
 
       <div className="bookcase">
