@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   FiArrowUpRight,
+  FiBook,
   FiBookOpen,
   FiCalendar,
   FiMail,
@@ -30,6 +31,12 @@ const sections: {
     Icon: FiBookOpen,
     title: "home.library.title",
     desc: "home.library.desc",
+  },
+  {
+    href: "/siddur",
+    Icon: FiBook,
+    title: "home.siddur.title",
+    desc: "home.siddur.desc",
   },
   {
     href: "/videos",
