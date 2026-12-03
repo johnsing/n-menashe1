@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   FiBook,
-  FiCalendar,
+  FiClock,
   FiHome,
-  FiMail,
   FiMessageSquare,
   FiVideo,
 } from "react-icons/fi";
+import { FaBookTanakh } from "react-icons/fa6";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { MessageKey } from "@/lib/i18n";
@@ -23,8 +23,8 @@ const tabs: {
   { href: "/library", label: "nav.library", Icon: FiBook },
   { href: "/videos", label: "nav.videos", Icon: FiVideo },
   { href: "/qa", label: "nav.qa", Icon: FiMessageSquare },
-  { href: "/calendar", label: "nav.calendar", Icon: FiCalendar },
-  { href: "/contact", label: "nav.contact", Icon: FiMail },
+  { href: "/calendar", label: "nav.calendar", Icon: FiClock },
+  { href: "/siddur", label: "nav.siddur", Icon: FaBookTanakh },
 ];
 
 export default function TabBar() {

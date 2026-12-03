@@ -95,17 +95,8 @@ export default async function BookPage({
             <Link href={`/library/${book.slug}/1`} className="book-cta">
               Start reading <span aria-hidden="true">→</span>
             </Link>
-            <a
-              className="book-secondary"
-              href={`https://www.sefaria.org/${book.sefaria.replace(/ /g, "_")}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open on Sefaria <span aria-hidden="true">↗</span>
-            </a>
           </div>
 
-          <p className="book-note">Text provided by Sefaria · Hebrew</p>
         </div>
       </section>
 
