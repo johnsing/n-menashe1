@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumbs";
 import { SiddurNodeList } from "@/features/siddur/components/SiddurNodeList";
+import { SiddurReader } from "@/features/siddur/components/SiddurReader";
 import { SiddurUnavailable } from "@/features/siddur/components/SiddurUnavailable";
 import { getNusach } from "@/features/siddur/data/nuschaot";
 import {
@@ -150,52 +151,12 @@ export default async function SiddurPathPage({
         )}
       </header>
 
-      <article
-        className="siddur-reader"
-        aria-labelledby="siddur-reading"
-      >
-        <header className="siddur-reader-bar">
-          <span className="siddur-reader-bar-he" lang="he">
-            {heading}
-          </span>
-          <span className="siddur-reader-bar-en" lang="en" dir="ltr">
-            {node.title}
-          </span>
-        </header>
-
-        {lines && lines.length > 0 ? (
-          <div className="siddur-text" lang="he" dir="rtl">
-            {lines.map((line, lineIndex) => (
-              <p
-                key={lineIndex}
-                className="siddur-line"
-                dangerouslySetInnerHTML={{ __html: line }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="siddur-empty">
-            <p>הטקסט לא נטען כרגע.</p>
-            <a
-              href={sefariaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              פתחו בספריא <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        )}
-
-        <footer className="siddur-reader-foot">
-          <a
-            href={sefariaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            המקור בספריא <span aria-hidden="true">↗</span>
-          </a>
-        </footer>
-      </article>
+      <SiddurReader
+        heading={heading}
+        englishTitle={node.title}
+        lines={lines}
+        sefariaUrl={sefariaUrl}
+      />
 
       <nav className="book-pager siddur-pager" aria-label="ניווט בין תפילות">
         {previous ? (
