@@ -33,7 +33,7 @@ export async function generateMetadata({
 
   return pageMetadata({
     title: `${nusach.heTitle} — סידור`,
-    description: `${nusach.heTitle} · ${nusach.title} — ${nusach.description}`,
+    description: `${nusach.heTitle} · ${nusach.title} — תפילות מתוך ספריא.`,
     locale: "he_IL",
   });
 }
@@ -60,10 +60,6 @@ export default async function NusachPage({
       <header className="siddur-hero siddur-hero-compact">
         <p className="siddur-kicker">סידור · {nusach.title}</p>
         <h1 className="siddur-title">{nusach.heTitle}</h1>
-        <p className="siddur-lede">{nusach.description}</p>
-        <p className="siddur-lede-en" lang="en" dir="ltr">
-          {nusach.descriptionEn}
-        </p>
         <dl className="siddur-stats">
           <div>
             <dt>מדורים</dt>

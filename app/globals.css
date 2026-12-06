@@ -3591,6 +3591,7 @@ a.card:active {
   gap: 0.25rem;
   padding: 0.4rem;
   max-width: calc(100vw - 1.5rem);
+  padding: 0.5rem;
 
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -3626,6 +3627,11 @@ a.card:active {
     color 0.15s ease;
 }
 
+.tabbar-item:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
 .tabbar-item:hover {
   background: var(--surface-hover);
   color: var(--fg);
@@ -3655,14 +3661,17 @@ a.card:active {
   .tabbar {
     width: calc(100vw - 1.5rem);
     max-width: 340px;
-    gap: 0.125rem;
-    padding: 0.3rem;
+    gap: 0.25rem;
+    padding: 0.35rem;
   }
 
   .tabbar-item {
-    flex: 1 1 0;
     min-width: 0;
-    padding: 0.5rem 0.25rem;
+    padding: 0.25rem;
+  }
+
+  .tabbar-icon {
+    font-size: 1.4rem;
   }
 }
 
@@ -8774,27 +8783,6 @@ body:has(.admin-root) .cookie-backdrop {
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
-.siddur-lede {
-  position: relative;
-  z-index: 1;
-  max-width: 48ch;
-  margin: 0.7rem 0 0;
-  color: #e2cda3;
-  font-size: 1rem;
-  line-height: 1.65;
-  text-wrap: pretty;
-}
-
-.siddur-lede-en {
-  position: relative;
-  z-index: 1;
-  max-width: 52ch;
-  margin: 0.35rem 0 0;
-  color: #b9a67f;
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
 .siddur-stats {
   position: relative;
   z-index: 1;
@@ -8870,7 +8858,6 @@ body:has(.admin-root) .cookie-backdrop {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 260px;
   padding-block: 1.5rem 1.3rem;
   padding-inline: 1.7rem 1.4rem;
   border: 1px solid #d9c9a3;
@@ -8945,28 +8932,6 @@ body:has(.admin-root) .cookie-backdrop {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.nusach-card-desc {
-  margin-top: 0.45rem;
-  color: #4a3a22;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.nusach-card-desc-en {
-  margin-top: 0.25rem;
-  color: #7c6236;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.nusach-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: auto;
-  padding-top: 0.9rem;
 }
 
 .nusach-card-tag {
@@ -9599,11 +9564,7 @@ body:has(.admin-root) .cookie-backdrop {
   margin: 0;
 }
 
-@media (min-width: 720px) {
-  .library-plaques {
-    grid-template-columns: 1fr 1fr;
-  }
-}
+
 
 @media (max-width: 640px) {
   .siddur-hero {

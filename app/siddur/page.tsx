@@ -17,13 +17,6 @@ export default function SiddurPage() {
       <header className="siddur-hero">
         <p className="siddur-kicker">סידור · Siddur</p>
         <h1 className="siddur-title">סידור</h1>
-        <p className="siddur-lede">
-          שלושה נוסחים, מקום אחד. תפילות ימי חול, שבת וחגים — מתוך ספריא.
-        </p>
-        <p className="siddur-lede-en" lang="en" dir="ltr">
-          Three rites. One place. Weekday, Shabbat and festival prayers from
-          Sefaria.
-        </p>
       </header>
 
       <section aria-labelledby="nuschaot-title">
@@ -49,23 +42,6 @@ export default function SiddurPage() {
                 </span>
                 <span className="nusach-card-en" lang="en" dir="ltr">
                   {nusach.title}
-                </span>
-                <span className="nusach-card-desc">
-                  {nusach.description}
-                </span>
-                <span
-                  className="nusach-card-desc-en"
-                  lang="en"
-                  dir="ltr"
-                >
-                  {nusach.descriptionEn}
-                </span>
-                <span className="nusach-card-tags">
-                  {nusach.highlights.map((highlight) => (
-                    <span key={highlight} className="nusach-card-tag">
-                      {highlight}
-                    </span>
-                  ))}
                 </span>
                 <span className="nusach-card-arrow" aria-hidden="true">
                   <FiArrowLeft />
