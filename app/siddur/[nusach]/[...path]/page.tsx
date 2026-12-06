@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumbs";
 import { SiddurNodeList } from "@/features/siddur/components/SiddurNodeList";
@@ -36,13 +37,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { nusach: slug, path } = await params;
   const nusach = getNusach(slug);
-  if (!nusach) return fallbackMetadata();
+  if (!nusach) notFound();
 
   const nodes = await fetchSiddurTree(nusach);
   if (!nodes) return fallbackMetadata();
 
   const resolved = resolveSiddurPath(nodes, path);
-  if (!resolved) return fallbackMetadata();
+  if (!resolved) notFound();
 
   const heading = resolved.node.heTitle || resolved.node.title;
 
@@ -63,7 +64,11 @@ export default async function SiddurPathPage({
   if (!nusach) notFound();
 
   const nodes = await fetchSiddurTree(nusach);
-  if (!nodes) return <SiddurUnavailable nusach={nusach} />;
+  if (!nodes) {
+    // A temporary Sefaria failure must not be cached as an error page.
+    await connection();
+    return <SiddurUnavailable nusach={nusach} />;
+  }
 
   const resolved = resolveSiddurPath(nodes, path);
   if (!resolved) notFound();
@@ -104,7 +109,7 @@ export default async function SiddurPathPage({
           <p>
             הטקסטים באדיבות{" "}
             <a
-              href="https://www.sefaria.org"
+              href={sefariaUrlForRef(node.ref)}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -118,6 +123,11 @@ export default async function SiddurPathPage({
   }
 
   const lines = await fetchSiddurText(node.ref);
+  if (lines === null) {
+    // A failed request must not be cached as an empty reader for a day.
+    // Genuinely empty source pages (`lines.length === 0`) can be cached.
+    await connection();
+  }
   const leaves = flattenLeaves(nodes);
   const key = node.path.join("/");
   const index = leaves.findIndex(

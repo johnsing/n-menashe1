@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumbs";
 import { SiddurNodeList } from "@/features/siddur/components/SiddurNodeList";
@@ -21,15 +22,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { nusach: slug } = await params;
   const nusach = getNusach(slug);
-
-  if (!nusach) {
-    return pageMetadata({
-      title: "סידור",
-      description:
-        "שלושה נוסחים — אשכנז, ספרד ועדות המזרח. תפילות מתוך ספריא.",
-      locale: "he_IL",
-    });
-  }
+  if (!nusach) notFound();
 
   return pageMetadata({
     title: `${nusach.heTitle} — סידור`,
@@ -48,7 +41,11 @@ export default async function NusachPage({
   if (!nusach) notFound();
 
   const nodes = await fetchSiddurTree(nusach);
-  if (!nodes) return <SiddurUnavailable nusach={nusach} />;
+  if (!nodes) {
+    // A temporary Sefaria failure must not be cached as an error page.
+    await connection();
+    return <SiddurUnavailable nusach={nusach} />;
+  }
 
   const sectionCount = nodes.length;
   const leafCount = countLeaves(nodes);

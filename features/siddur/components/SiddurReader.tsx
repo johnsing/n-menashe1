@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
+import { useRouter } from "next/navigation";
 import { FiMaximize2, FiMinimize2 } from "react-icons/fi";
 
 import { useDialogFocus } from "@/components/useDialogFocus";
@@ -87,11 +88,14 @@ export function SiddurReader({
     progress: 0,
   });
   const [mode, setMode] = useState<ImmersiveMode>("none");
+  const router = useRouter();
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLDivElement | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
   const anchorRef = useRef<number | null>(null);
+  const lastAnchorRef = useRef<number | null>(null);
+  const modeRef = useRef<ImmersiveMode>("none");
   const measureRef = useRef<() => void>(() => {});
 
   const hasText = Boolean(lines && lines.length > 0);
@@ -111,16 +115,25 @@ export function SiddurReader({
         ? window.innerHeight * FOCUS_RATIO
         : shellRect.top + shell.clientHeight * FOCUS_RATIO;
 
-    return clamp((focusY - rect.top) / rect.height, 0, 1);
+    const ratio = clamp((focusY - rect.top) / rect.height, 0, 1);
+    lastAnchorRef.current = ratio;
+    return ratio;
   }, [mode]);
 
   const exitImmersive = useCallback(async () => {
     const shell = shellRef.current;
     if (!shell) return;
 
-    anchorRef.current = captureAnchor();
+    const nativeFullscreen = document.fullscreenElement === shell;
+    if (mode === "overlay" || nativeFullscreen) {
+      anchorRef.current = captureAnchor();
+    } else if (mode === "native" && anchorRef.current == null) {
+      // Native fullscreen was already dismissed (for example with Escape)
+      // before this handler ran; keep the anchor captured on that exit.
+      anchorRef.current = lastAnchorRef.current;
+    }
 
-    if (document.fullscreenElement === shell) {
+    if (nativeFullscreen) {
       try {
         await document.exitFullscreen();
       } catch {
@@ -129,7 +142,7 @@ export function SiddurReader({
     }
 
     setMode("none");
-  }, [captureAnchor]);
+  }, [captureAnchor, mode]);
 
   const enterImmersive = useCallback(async () => {
     const shell = shellRef.current;
@@ -189,6 +202,10 @@ export function SiddurReader({
     };
   }, []);
 
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
   const measure = useCallback(() => {
     const text = textRef.current;
     const shell = shellRef.current;
@@ -215,6 +232,17 @@ export function SiddurReader({
       scrollTop,
       topInset,
     });
+
+    if (textRect.height > 0) {
+      const focusY = immersiveNow
+        ? shellRect.top + shell.clientHeight * FOCUS_RATIO
+        : window.innerHeight * FOCUS_RATIO;
+      lastAnchorRef.current = clamp(
+        (focusY - textRect.top) / textRect.height,
+        0,
+        1,
+      );
+    }
 
     setPosition((previous) =>
       previous.current === next.current &&
@@ -265,14 +293,18 @@ export function SiddurReader({
 
   useEffect(() => {
     const onChange = () => {
-      if (
-        shellRef.current &&
-        document.fullscreenElement === shellRef.current
-      ) {
+      const shell = shellRef.current;
+      if (shell && document.fullscreenElement === shell) {
         setMode("native");
-      } else {
-        setMode((current) => (current === "native" ? "none" : current));
+        return;
       }
+
+      if (modeRef.current === "native") {
+        // Escape leaves native fullscreen without going through exitImmersive.
+        // Restore the last reading anchor once the normal page layout returns.
+        anchorRef.current = lastAnchorRef.current;
+      }
+      setMode((current) => (current === "native" ? "none" : current));
     };
 
     document.addEventListener("fullscreenchange", onChange);
@@ -488,14 +520,40 @@ export function SiddurReader({
             </div>
           ) : (
             <div className="siddur-empty">
-              <p>הטקסט לא נטען כרגע.</p>
-              <a
-                href={sefariaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                פתחו בספריא <span aria-hidden="true">↗</span>
-              </a>
+              {lines === null ? (
+                <>
+                  <p>הטקסט לא נטען כרגע.</p>
+                  <div className="siddur-empty-actions">
+                    <button
+                      type="button"
+                      className="siddur-empty-retry"
+                      onClick={() => router.refresh()}
+                    >
+                      נסו שוב
+                    </button>
+                    <a
+                      href={sefariaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      פתחו בספריא <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>הטקסט לתפילה זו טרם הוזן לספריא.</p>
+                  <div className="siddur-empty-actions">
+                    <a
+                      href={sefariaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      פתחו בספריא <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
