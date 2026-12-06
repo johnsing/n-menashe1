@@ -117,6 +117,71 @@ export function buildSiddurTree(
   return buildNodes(rawNodes, bookTitle, [], 0);
 }
 
+const WEEKDAY_SERVICE_NAMES = new Set([
+  "shacharit",
+  "minchah",
+  "mincha",
+  "maariv",
+  "arvit",
+]);
+
+/** "Shacharit", "Weekday Mincha", etc. → service name, otherwise null. */
+function weekdayServiceName(title: string): string | null {
+  const normalized = title.toLowerCase().replace(/\s+/g, " ").trim();
+  if (WEEKDAY_SERVICE_NAMES.has(normalized)) return normalized;
+
+  const prefix = "weekday ";
+  if (normalized.startsWith(prefix)) {
+    const service = normalized.slice(prefix.length);
+    if (WEEKDAY_SERVICE_NAMES.has(service)) return service;
+  }
+
+  return null;
+}
+
+/**
+ * The Siddur is a weekday-only reader: keep Shacharit, Minchah and Maariv.
+ * Ashkenaz nests them under "Weekday"; Sefard and Edot HaMizrach expose
+ * "Weekday Shacharit" / "Weekday Mincha" / "Weekday Maariv (Arvit)" directly.
+ * Everything outside those three services is removed.
+ */
+export function selectWeekdayPrayers(nodes: SiddurNode[]): SiddurNode[] {
+  return nodes.flatMap((node) => {
+    if (weekdayServiceName(node.title)) return [node];
+
+    const isWeekdayContainer =
+      node.slug === "weekday" ||
+      node.title.toLowerCase().replace(/\s+/g, " ").trim() === "weekday";
+    if (!isWeekdayContainer) return [];
+
+    const children = node.children.filter((child) =>
+      weekdayServiceName(child.title),
+    );
+    if (children.length === 0) return [];
+
+    return [
+      {
+        ...node,
+        children,
+        leafCount: children.reduce((sum, child) => sum + child.leafCount, 0),
+      },
+    ];
+  });
+}
+
+/**
+ * Ashkenaz keeps its three services inside a "Weekday" container, while
+ * Sefard and Edot HaMizrach expose them at the top level. The nusach page
+ * shows the three services directly in either shape.
+ */
+export function siddurLandingNodes(nodes: SiddurNode[]): SiddurNode[] {
+  if (nodes.length !== 1) return nodes;
+
+  const [node] = nodes;
+  if (node.slug !== "weekday" || node.children.length === 0) return nodes;
+  return node.children;
+}
+
 function buildNodes(
   rawNodes: RawSiddurNode[],
   parentRef: string,

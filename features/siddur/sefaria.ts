@@ -2,13 +2,17 @@ import { sanitizeSefariaHtml } from "@/lib/sefaria-html";
 import type { Nusach } from "./data/nuschaot";
 import {
   buildSiddurTree,
+  selectWeekdayPrayers,
   type RawSiddurIndex,
   type SiddurNode,
 } from "./schema";
 
 const API = "https://www.sefaria.org/api";
 const CACHE_SECONDS = 86_400;
-const RETRY_DELAY_MS = 300;
+const MAX_ATTEMPTS = 3;
+const RETRY_BASE_MS = 400;
+const RETRY_MAX_MS = 4_000;
+const REQUEST_TIMEOUT_MS = 8_000;
 
 type SefariaText = string | SefariaText[];
 
@@ -16,22 +20,52 @@ function flattenText(text: SefariaText): string[] {
   return Array.isArray(text) ? text.flatMap(flattenText) : [text];
 }
 
-/** Retry network errors and 5xx responses once; never retry a bad ref. */
-async function fetchWithRetry(url: string): Promise<Response | null> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const response = await fetch(url, {
-        next: { revalidate: CACHE_SECONDS },
-      });
-      if (response.ok) return response;
-      if (response.status < 500) return null;
-    } catch {
-      // Fall through to the retry.
+function retryDelay(response: Response | null, attempt: number): number {
+  const retryAfter = response?.headers.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds)) {
+      return Math.min(Math.max(seconds * 1_000, 0), RETRY_MAX_MS);
     }
 
-    if (attempt === 0) {
-      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    const date = Date.parse(retryAfter);
+    if (Number.isFinite(date)) {
+      return Math.min(Math.max(date - Date.now(), 0), RETRY_MAX_MS);
     }
+  }
+
+  return Math.min(RETRY_BASE_MS * 2 ** attempt, RETRY_MAX_MS);
+}
+
+/**
+ * Retry rate limits, network errors, timeouts and 5xx responses with backoff.
+ * A 4xx response means the ref itself is wrong, so retrying cannot help.
+ */
+async function fetchWithRetry(url: string): Promise<Response | null> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    let response: Response | null = null;
+
+    try {
+      response = await fetch(url, {
+        next: { revalidate: CACHE_SECONDS },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (response.ok) return response;
+
+      const retryable =
+        response.status === 408 ||
+        response.status === 425 ||
+        response.status === 429 ||
+        response.status >= 500;
+      if (!retryable) return null;
+    } catch {
+      // Network errors and timeouts fall through to the retry below.
+    }
+
+    if (attempt === MAX_ATTEMPTS - 1) return null;
+    await new Promise((resolve) =>
+      setTimeout(resolve, retryDelay(response, attempt)),
+    );
   }
 
   return null;
@@ -51,7 +85,12 @@ export async function fetchSiddurTree(
     const rawNodes = data.schema?.nodes;
     if (!Array.isArray(rawNodes) || rawNodes.length === 0) return null;
 
-    return buildSiddurTree(rawNodes, nusach.sefaria);
+    // The reader intentionally exposes only weekday Shacharit, Minchah and
+    // Maariv; the rest of Sefaria's siddur schema is filtered out.
+    const tree = selectWeekdayPrayers(
+      buildSiddurTree(rawNodes, nusach.sefaria),
+    );
+    return tree.length > 0 ? tree : null;
   } catch {
     return null;
   }
@@ -67,10 +106,13 @@ export async function fetchSiddurText(
     if (!response) return null;
 
     const data = (await response.json()) as {
-      he?: SefariaText;
+      he?: SefariaText | null;
       error?: string;
     };
-    if (data.error || !data.he) return null;
+    // `null` text with a successful response means Sefaria has no text for
+    // this ref; reserve `null` (the return value) for failed requests.
+    if (data.error || data.he === undefined) return null;
+    if (data.he === null) return [];
 
     return flattenText(data.he)
       .map(sanitizeSefariaHtml)

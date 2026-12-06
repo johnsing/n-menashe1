@@ -1002,6 +1002,30 @@ a.card:active {
   transform: translateY(0) scale(0.99);
 }
 
+/* Quiet action paired with the gilt CTA. */
+.book-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.book-secondary:hover {
+  border-color: var(--muted);
+  background: var(--surface-hover);
+}
+
 /* Parchment table of contents. */
 .book-toc {
   position: relative;
@@ -8702,7 +8726,8 @@ body:has(.admin-root) .cookie-backdrop {
 /* ---------- Siddur ---------- */
 
 .siddur-page {
-  padding-bottom: 2rem;
+  /* Clear the fixed bottom tab bar; body padding stays removed. */
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .siddur-crumbs {
@@ -8781,6 +8806,14 @@ body:has(.admin-root) .cookie-backdrop {
   line-height: 1.05;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+.siddur-loading-note {
+  position: relative;
+  z-index: 1;
+  margin: 0.6rem 0 0;
+  color: #d9c49a;
+  font-size: 0.9rem;
 }
 
 .siddur-stats {
@@ -9497,6 +9530,36 @@ body:has(.admin-root) .cookie-backdrop {
   text-underline-offset: 3px;
 }
 
+.siddur-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.siddur-empty-retry {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(107, 85, 43, 0.4);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.35);
+  color: #4a3616;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.siddur-empty-retry:hover {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.siddur-empty-retry:focus-visible {
+  outline: 2px solid #8a6a2a;
+  outline-offset: 2px;
+}
+
 .siddur-pager {
   margin-top: 1rem;
 }
@@ -9521,6 +9584,54 @@ body:has(.admin-root) .cookie-backdrop {
 
 .siddur-source a:hover {
   color: var(--fg);
+}
+
+.siddur-loading {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.siddur-loading span {
+  display: block;
+  height: 0.95rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-hover) 50%,
+    var(--surface) 75%
+  );
+  background-size: 200% 100%;
+  animation: siddur-loading-shimmer 1.5s linear infinite;
+}
+
+.siddur-loading span:nth-child(2) {
+  inline-size: 88%;
+}
+
+.siddur-loading span:nth-child(3) {
+  inline-size: 74%;
+}
+
+.siddur-loading span:nth-child(4) {
+  inline-size: 52%;
+}
+
+@keyframes siddur-loading-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siddur-loading span {
+    animation: none;
+  }
 }
 
 .siddur-error {

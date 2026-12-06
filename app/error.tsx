@@ -5,10 +5,10 @@ import Link from "next/link";
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -22,7 +22,7 @@ export default function Error({
           {error.message || "An unexpected error occurred."}
         </p>
         <div className="page-actions">
-          <button className="btn" onClick={reset}>
+          <button type="button" className="btn" onClick={() => retry()}>
             Try again
           </button>
           <Link href="/" className="btn">
