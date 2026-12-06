@@ -6,7 +6,10 @@ import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumb
 import { SiddurNodeList } from "@/features/siddur/components/SiddurNodeList";
 import { SiddurUnavailable } from "@/features/siddur/components/SiddurUnavailable";
 import { getNusach } from "@/features/siddur/data/nuschaot";
-import { countLeaves } from "@/features/siddur/schema";
+import {
+  countLeaves,
+  siddurLandingNodes,
+} from "@/features/siddur/schema";
 import {
   fetchSiddurTree,
   sefariaUrlForNusach,
@@ -26,7 +29,7 @@ export async function generateMetadata({
 
   return pageMetadata({
     title: `${nusach.heTitle} — סידור`,
-    description: `${nusach.heTitle} · ${nusach.title} — תפילות מתוך ספריא.`,
+    description: `${nusach.heTitle} · ${nusach.title} — תפילות שחרית, מנחה ומעריב לימי חול מתוך ספריא.`,
     locale: "he_IL",
   });
 }
@@ -47,8 +50,9 @@ export default async function NusachPage({
     return <SiddurUnavailable nusach={nusach} />;
   }
 
-  const sectionCount = nodes.length;
-  const leafCount = countLeaves(nodes);
+  const landingNodes = siddurLandingNodes(nodes);
+  const sectionCount = landingNodes.length;
+  const leafCount = countLeaves(landingNodes);
 
   return (
     <div className="container siddur-page" lang="he" dir="rtl">
@@ -73,11 +77,11 @@ export default async function NusachPage({
         <div className="siddur-section-head">
           <h2 id="siddur-contents">תוכן הסידור</h2>
           <span>
-            {sectionCount} מדורים · {leafCount} תפילות
+            תפילות ימי חול · {sectionCount} מדורים · {leafCount} תפילות
           </span>
         </div>
 
-        <SiddurNodeList nusachSlug={nusach.slug} nodes={nodes} />
+        <SiddurNodeList nusachSlug={nusach.slug} nodes={landingNodes} />
       </section>
 
       <footer className="siddur-source">

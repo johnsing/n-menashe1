@@ -7,6 +7,8 @@ import {
   flattenLeaves,
   prayerCountLabel,
   resolveSiddurPath,
+  selectWeekdayPrayers,
+  siddurLandingNodes,
   slugify,
   type RawSiddurNode,
 } from "./schema";
@@ -175,6 +177,124 @@ describe("buildSiddurTree", () => {
 
     expect(withAlternates[0].title).toBe("Primary Name");
     expect(withAlternates[0].ref).toBe("Siddur Test, Primary Name");
+  });
+});
+
+describe("selectWeekdayPrayers", () => {
+  const leaf = (title: string): RawSiddurNode => ({
+    nodeType: "JaggedArrayNode",
+    titles: [{ lang: "en", text: title }],
+  });
+
+  it("keeps the three services inside Ashkenaz's Weekday container", () => {
+    const tree = buildSiddurTree(
+      [
+        {
+          titles: [{ lang: "en", text: "Weekday" }],
+          nodes: [
+            {
+              titles: [{ lang: "en", text: "Shacharit" }],
+              nodes: [leaf("Hodu"), leaf("Amidah")],
+            },
+            {
+              titles: [{ lang: "en", text: "Minchah" }],
+              nodes: [leaf("Ashrei")],
+            },
+            {
+              titles: [{ lang: "en", text: "Maariv" }],
+              nodes: [leaf("Barchu")],
+            },
+          ],
+        },
+        {
+          titles: [{ lang: "en", text: "Shabbat" }],
+          nodes: [leaf("Kiddush")],
+        },
+        {
+          titles: [{ lang: "en", text: "Festivals" }],
+          nodes: [leaf("Hallel")],
+        },
+      ],
+      "Siddur Test",
+    );
+
+    const filtered = selectWeekdayPrayers(tree);
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].title).toBe("Weekday");
+    expect(filtered[0].children.map((node) => node.title)).toEqual([
+      "Shacharit",
+      "Minchah",
+      "Maariv",
+    ]);
+    expect(filtered[0].leafCount).toBe(4);
+    expect(siddurLandingNodes(filtered).map((node) => node.title)).toEqual([
+      "Shacharit",
+      "Minchah",
+      "Maariv",
+    ]);
+  });
+
+  it("keeps top-level weekday services and removes everything else", () => {
+    const tree = buildSiddurTree(
+      [
+        {
+          titles: [{ lang: "en", text: "Upon Arising" }],
+          nodes: [leaf("Modeh Ani")],
+        },
+        {
+          titles: [{ lang: "en", text: "Weekday Shacharit" }],
+          nodes: [leaf("Hodu")],
+        },
+        {
+          titles: [{ lang: "en", text: "Weekday Mincha" }],
+          nodes: [leaf("Amidah")],
+        },
+        {
+          titles: [{ lang: "en", text: "Weekday Maariv" }],
+          nodes: [leaf("Shema")],
+        },
+        {
+          titles: [{ lang: "en", text: "Shabbat Morning Services" }],
+          nodes: [leaf("Kiddush")],
+        },
+      ],
+      "Siddur Test",
+    );
+
+    expect(selectWeekdayPrayers(tree).map((node) => node.title)).toEqual([
+      "Weekday Shacharit",
+      "Weekday Mincha",
+      "Weekday Maariv",
+    ]);
+  });
+
+  it("accepts Arvit as Maariv for Edot HaMizrach", () => {
+    const tree = buildSiddurTree(
+      [
+        {
+          titles: [{ lang: "en", text: "Weekday Shacharit" }],
+          nodes: [leaf("Hodu")],
+        },
+        {
+          titles: [{ lang: "en", text: "Weekday Mincha" }],
+          nodes: [leaf("Amidah")],
+        },
+        {
+          titles: [{ lang: "en", text: "Weekday Arvit" }],
+          nodes: [leaf("Barchu")],
+        },
+        {
+          titles: [{ lang: "en", text: "Bedtime Shema" }],
+        },
+      ],
+      "Siddur Test",
+    );
+
+    expect(selectWeekdayPrayers(tree).map((node) => node.title)).toEqual([
+      "Weekday Shacharit",
+      "Weekday Mincha",
+      "Weekday Arvit",
+    ]);
   });
 });
 

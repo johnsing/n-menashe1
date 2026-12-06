@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchSiddurText } from "./sefaria";
+import type { Nusach } from "./data/nuschaot";
+import { fetchSiddurText, fetchSiddurTree } from "./sefaria";
 
 const jsonResponse = (
   body: unknown,
@@ -77,5 +78,59 @@ describe("fetchSiddurText", () => {
 
     await expect(fetchSiddurText("Siddur Test, Empty")).resolves.toEqual([]);
     await expect(fetchSiddurText("Siddur Test, No Text")).resolves.toEqual([]);
+  });
+});
+
+describe("fetchSiddurTree", () => {
+  const nusach: Nusach = {
+    slug: "ashkenaz",
+    sefaria: "Siddur Ashkenaz",
+    title: "Nusach Ashkenaz",
+    heTitle: "נוסח אשכנז",
+  };
+
+  it("keeps only the weekday services", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        schema: {
+          nodes: [
+            {
+              titles: [{ lang: "en", text: "Weekday" }],
+              nodes: [
+                {
+                  titles: [{ lang: "en", text: "Shacharit" }],
+                  nodes: [{ titles: [{ lang: "en", text: "Hodu" }] }],
+                },
+                {
+                  titles: [{ lang: "en", text: "Minchah" }],
+                  nodes: [{ titles: [{ lang: "en", text: "Ashrei" }] }],
+                },
+                {
+                  titles: [{ lang: "en", text: "Maariv" }],
+                  nodes: [{ titles: [{ lang: "en", text: "Barchu" }] }],
+                },
+                {
+                  titles: [{ lang: "en", text: "Musaf" }],
+                  nodes: [{ titles: [{ lang: "en", text: "Musaf Amidah" }] }],
+                },
+              ],
+            },
+            {
+              titles: [{ lang: "en", text: "Shabbat" }],
+              nodes: [{ titles: [{ lang: "en", text: "Kiddush" }] }],
+            },
+          ],
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const tree = await fetchSiddurTree(nusach);
+    expect(tree?.map((node) => node.title)).toEqual(["Weekday"]);
+    expect(tree?.[0].children.map((node) => node.title)).toEqual([
+      "Shacharit",
+      "Minchah",
+      "Maariv",
+    ]);
   });
 });

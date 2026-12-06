@@ -2,6 +2,7 @@ import { sanitizeSefariaHtml } from "@/lib/sefaria-html";
 import type { Nusach } from "./data/nuschaot";
 import {
   buildSiddurTree,
+  selectWeekdayPrayers,
   type RawSiddurIndex,
   type SiddurNode,
 } from "./schema";
@@ -84,7 +85,12 @@ export async function fetchSiddurTree(
     const rawNodes = data.schema?.nodes;
     if (!Array.isArray(rawNodes) || rawNodes.length === 0) return null;
 
-    return buildSiddurTree(rawNodes, nusach.sefaria);
+    // The reader intentionally exposes only weekday Shacharit, Minchah and
+    // Maariv; the rest of Sefaria's siddur schema is filtered out.
+    const tree = selectWeekdayPrayers(
+      buildSiddurTree(rawNodes, nusach.sefaria),
+    );
+    return tree.length > 0 ? tree : null;
   } catch {
     return null;
   }

@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/metadata";
 export const metadata = pageMetadata({
   title: "סידור",
   description:
-    "שלושה נוסחים — אשכנז, ספרד ועדות המזרח. תפילות ימי חול, שבת וחגים מתוך ספריא.",
+    "שלושה נוסחים — אשכנז, ספרד ועדות המזרח. תפילות שחרית, מנחה ומעריב לימי חול מתוך ספריא.",
   locale: "he_IL",
 });
 
