@@ -3,12 +3,9 @@
 import Link from "next/link";
 import {
   FiArrowUpRight,
-  FiBook,
-  FiBookOpen,
   FiCalendar,
   FiMail,
   FiMessageSquare,
-  FiVideo,
 } from "react-icons/fi";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -20,30 +17,6 @@ const sections: {
   title: MessageKey;
   desc: MessageKey;
 }[] = [
-  {
-    href: "/calendar",
-    Icon: FiCalendar,
-    title: "home.zmanim.title",
-    desc: "home.zmanim.desc",
-  },
-  {
-    href: "/library",
-    Icon: FiBookOpen,
-    title: "home.library.title",
-    desc: "home.library.desc",
-  },
-  {
-    href: "/siddur",
-    Icon: FiBook,
-    title: "home.siddur.title",
-    desc: "home.siddur.desc",
-  },
-  {
-    href: "/videos",
-    Icon: FiVideo,
-    title: "home.videos.title",
-    desc: "home.videos.desc",
-  },
   {
     href: "/qa",
     Icon: FiMessageSquare,
