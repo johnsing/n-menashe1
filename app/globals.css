@@ -4654,36 +4654,6 @@ a.card:active {
   color: var(--muted);
 }
 
-/* ---------- Footer ---------- */
-.zt-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.3rem 1rem;
-  margin-top: 1.35rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.64rem;
-  line-height: 1.5;
-}
-
-.zt-foot p {
-  margin: 0;
-}
-
-.zt-foot a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.zt-foot a:hover {
-  color: var(--fg);
-}
-
 /* ---------- Focus ---------- */
 .zt-geo:focus-visible,
 .zt-retry:focus-visible {
