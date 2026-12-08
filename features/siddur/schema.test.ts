@@ -4,11 +4,14 @@ import {
   buildSiddurTree,
   countLeaves,
   decodeEntities,
+  firstPrayer,
   flattenLeaves,
+  isWeekdayServiceTitle,
   prayerCountLabel,
   resolveSiddurPath,
   selectWeekdayPrayers,
   siddurLandingNodes,
+  siddurServiceContents,
   slugify,
   type RawSiddurNode,
 } from "./schema";
@@ -298,6 +301,71 @@ describe("selectWeekdayPrayers", () => {
   });
 });
 
+describe("siddurServiceContents", () => {
+  const tree = buildSiddurTree(
+    [
+      {
+        titles: [
+          { lang: "en", text: "Weekday Shacharit" },
+          { lang: "he", text: "שחרית לימות החול" },
+        ],
+        nodes: [
+          {
+            titles: [
+              { lang: "en", text: "Hodu" },
+              { lang: "he", text: "הודו" },
+            ],
+            nodes: [
+              {
+                titles: [
+                  { lang: "en", text: "Psalm 100" },
+                  { lang: "he", text: "מזמור ק׳" },
+                ],
+              },
+            ],
+          },
+          {
+            titles: [
+              { lang: "en", text: "Amidah" },
+              { lang: "he", text: "עמידה" },
+            ],
+          },
+        ],
+      },
+    ],
+    "Siddur Test",
+  );
+
+  it("flattens a service outline with nesting depths", () => {
+    const entries = siddurServiceContents(tree[0]);
+
+    expect(
+      entries.map((entry) => ({
+        title: entry.title,
+        depth: entry.depth,
+        isGroup: entry.isGroup,
+      })),
+    ).toEqual([
+      { title: "Hodu", depth: 0, isGroup: true },
+      { title: "Psalm 100", depth: 1, isGroup: false },
+      { title: "Amidah", depth: 0, isGroup: false },
+    ]);
+    expect(entries[1].path).toEqual([
+      "weekday-shacharit",
+      "hodu",
+      "psalm-100",
+    ]);
+    expect(entries[1].heTitle).toBe("מזמור ק׳");
+  });
+
+  it("recognizes the three weekday services and Arvit", () => {
+    expect(isWeekdayServiceTitle("Shacharit")).toBe(true);
+    expect(isWeekdayServiceTitle("Weekday Mincha")).toBe(true);
+    expect(isWeekdayServiceTitle("Weekday Arvit")).toBe(true);
+    expect(isWeekdayServiceTitle("Shabbat Morning Services")).toBe(false);
+  });
+});
+
 describe("navigation helpers", () => {
   const tree = buildSiddurTree(fixture, "Siddur Test");
 
@@ -333,6 +401,13 @@ describe("navigation helpers", () => {
       "Various Prayers & Segulot",
     ]);
     expect(countLeaves(tree)).toBe(5);
+  });
+
+  it("finds the first prayer below a service or group", () => {
+    expect(firstPrayer(tree[0])?.title).toBe("Modeh Ani");
+    expect(firstPrayer(tree[0].children[0])?.title).toBe("Modeh Ani");
+    expect(firstPrayer(tree[1])?.title).toBe("Six Rememberances");
+    expect(firstPrayer(tree[2])?.title).toBe("Various Prayers & Segulot");
   });
 
   it("labels prayer counts in Hebrew", () => {

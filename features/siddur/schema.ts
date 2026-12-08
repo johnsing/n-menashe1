@@ -34,6 +34,17 @@ export interface SiddurNode {
   depth: number;
 }
 
+/** A navigable row in the reader's "choose a prayer" menu. */
+export interface SiddurContentEntry {
+  path: string[];
+  heTitle: string;
+  title: string;
+  /** Nesting below the service node, starting at 0. */
+  depth: number;
+  /** Group rows link to a table of contents instead of a prayer. */
+  isGroup: boolean;
+}
+
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
   lt: "<",
@@ -137,6 +148,38 @@ function weekdayServiceName(title: string): string | null {
   }
 
   return null;
+}
+
+/** Whether a tree node is one of the three weekday services. */
+export function isWeekdayServiceTitle(title: string): boolean {
+  return weekdayServiceName(title) !== null;
+}
+
+/**
+ * Flatten one service's outline for the reader's prayer picker. Group rows
+ * are kept so the menu mirrors the tree, but each row is independently
+ * navigable.
+ */
+export function siddurServiceContents(
+  service: SiddurNode,
+): SiddurContentEntry[] {
+  const entries: SiddurContentEntry[] = [];
+
+  const visit = (nodes: SiddurNode[], depth: number) => {
+    for (const node of nodes) {
+      entries.push({
+        path: node.path,
+        heTitle: node.heTitle || node.title,
+        title: node.title,
+        depth,
+        isGroup: node.children.length > 0,
+      });
+      visit(node.children, depth + 1);
+    }
+  };
+
+  visit(service.children, 0);
+  return entries;
 }
 
 /**
@@ -260,6 +303,16 @@ export function flattenLeaves(nodes: SiddurNode[]): SiddurNode[] {
   return nodes.flatMap((node) =>
     node.children.length > 0 ? flattenLeaves(node.children) : [node],
   );
+}
+
+/** First prayer in reading order, used to skip a service's contents page. */
+export function firstPrayer(node: SiddurNode): SiddurNode | null {
+  if (node.children.length === 0) return node;
+  for (const child of node.children) {
+    const first = firstPrayer(child);
+    if (first) return first;
+  }
+  return null;
 }
 
 export function countLeaves(nodes: SiddurNode[]): number {

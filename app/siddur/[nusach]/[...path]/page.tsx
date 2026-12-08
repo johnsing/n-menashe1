@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumbs";
@@ -9,9 +9,12 @@ import { SiddurReader } from "@/features/siddur/components/SiddurReader";
 import { SiddurUnavailable } from "@/features/siddur/components/SiddurUnavailable";
 import { getNusach } from "@/features/siddur/data/nuschaot";
 import {
+  firstPrayer,
   flattenLeaves,
+  isWeekdayServiceTitle,
   prayerCountLabel,
   resolveSiddurPath,
+  siddurServiceContents,
 } from "@/features/siddur/schema";
 import {
   fetchSiddurText,
@@ -77,6 +80,15 @@ export default async function SiddurPathPage({
   const heading = node.heTitle || node.title;
 
   if (node.children.length > 0) {
+    // Service cards open the first prayer directly; redirect any remaining
+    // service URLs (old links and bookmarks) to that prayer.
+    if (isWeekdayServiceTitle(node.title)) {
+      const first = firstPrayer(node);
+      if (first) {
+        redirect(`/siddur/${nusach.slug}/${first.path.join("/")}`);
+      }
+    }
+
     return (
       <div className="container siddur-page" lang="he" dir="rtl">
         <SiddurBreadcrumbs nusach={nusach} trail={trail} />
@@ -138,6 +150,10 @@ export default async function SiddurPathPage({
     index >= 0 && index < leaves.length - 1 ? leaves[index + 1] : null;
   const sefariaUrl = sefariaUrlForRef(node.ref);
   const parents = trail.slice(0, -1);
+  const service = trail.find((entry) =>
+    isWeekdayServiceTitle(entry.title),
+  );
+  const contents = service ? siddurServiceContents(service) : [];
 
   return (
     <div className="container siddur-page" lang="he" dir="rtl">
@@ -166,6 +182,13 @@ export default async function SiddurPathPage({
         englishTitle={node.title}
         lines={lines}
         sefariaUrl={sefariaUrl}
+        nusachSlug={nusach.slug}
+        currentPath={key}
+        serviceTitle={
+          service ? service.heTitle || service.title : heading
+        }
+        serviceEnglishTitle={service?.title}
+        contents={contents}
       />
 
       <nav className="book-pager siddur-pager" aria-label="ניווט בין תפילות">
