@@ -841,16 +841,6 @@ export function SiddurReader({
               )}
             </div>
           )}
-
-          <footer className="siddur-reader-foot">
-            <a
-              href={sefariaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              המקור בספריא <span aria-hidden="true">↗</span>
-            </a>
-          </footer>
         </article>
       </div>
     </div>

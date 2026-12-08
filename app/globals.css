@@ -9686,7 +9686,7 @@ body:has(.admin-root) .cookie-backdrop {
     clamp(1.08rem, 1rem + 0.5vw, 1.3rem) * var(--siddur-text-scale, 1)
   );
   line-height: 1.95;
-  text-align: start;
+  text-align: justify;
 }
 
 .siddur-line {
@@ -9718,25 +9718,6 @@ body:has(.admin-root) .cookie-backdrop {
 
 .siddur-line em {
   font-style: italic;
-}
-
-.siddur-reader-foot {
-  margin-top: 1.4rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid rgba(120, 90, 40, 0.25);
-  color: #6b552b;
-  font-size: 0.72rem;
-  text-align: end;
-}
-
-.siddur-reader-foot a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.siddur-reader-foot a:hover {
-  color: #352714;
 }
 
 .siddur-empty {
