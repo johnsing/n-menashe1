@@ -1,14 +1,21 @@
 import Link from "next/link";
 import { FiArrowLeft } from "react-icons/fi";
 
-import { prayerCountLabel, type SiddurNode } from "../schema";
+import {
+  firstPrayer,
+  prayerCountLabel,
+  type SiddurNode,
+} from "../schema";
 
 export function SiddurNodeList({
   nusachSlug,
   nodes,
+  openFirstPrayer = false,
 }: {
   nusachSlug: string;
   nodes: SiddurNode[];
+  /** Skip a service's contents page and open its first prayer instead. */
+  openFirstPrayer?: boolean;
 }) {
   return (
     <ul className="siddur-toc-grid">
@@ -18,11 +25,14 @@ export function SiddurNodeList({
         const meta = node.children.length
           ? prayerCountLabel(node.leafCount)
           : "תפילה";
+        const target = openFirstPrayer
+          ? (firstPrayer(node) ?? node)
+          : node;
 
         return (
           <li key={key}>
             <Link
-              href={`/siddur/${nusachSlug}/${key}`}
+              href={`/siddur/${nusachSlug}/${target.path.join("/")}`}
               className="siddur-toc-card"
             >
               <span className="siddur-toc-copy">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { SiddurBreadcrumbs } from "@/features/siddur/components/SiddurBreadcrumbs";
@@ -9,6 +9,7 @@ import { SiddurReader } from "@/features/siddur/components/SiddurReader";
 import { SiddurUnavailable } from "@/features/siddur/components/SiddurUnavailable";
 import { getNusach } from "@/features/siddur/data/nuschaot";
 import {
+  firstPrayer,
   flattenLeaves,
   isWeekdayServiceTitle,
   prayerCountLabel,
@@ -79,6 +80,15 @@ export default async function SiddurPathPage({
   const heading = node.heTitle || node.title;
 
   if (node.children.length > 0) {
+    // Service cards open the first prayer directly; redirect any remaining
+    // service URLs (old links and bookmarks) to that prayer.
+    if (isWeekdayServiceTitle(node.title)) {
+      const first = firstPrayer(node);
+      if (first) {
+        redirect(`/siddur/${nusach.slug}/${first.path.join("/")}`);
+      }
+    }
+
     return (
       <div className="container siddur-page" lang="he" dir="rtl">
         <SiddurBreadcrumbs nusach={nusach} trail={trail} />

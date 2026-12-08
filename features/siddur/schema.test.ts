@@ -4,6 +4,7 @@ import {
   buildSiddurTree,
   countLeaves,
   decodeEntities,
+  firstPrayer,
   flattenLeaves,
   isWeekdayServiceTitle,
   prayerCountLabel,
@@ -400,6 +401,13 @@ describe("navigation helpers", () => {
       "Various Prayers & Segulot",
     ]);
     expect(countLeaves(tree)).toBe(5);
+  });
+
+  it("finds the first prayer below a service or group", () => {
+    expect(firstPrayer(tree[0])?.title).toBe("Modeh Ani");
+    expect(firstPrayer(tree[0].children[0])?.title).toBe("Modeh Ani");
+    expect(firstPrayer(tree[1])?.title).toBe("Six Rememberances");
+    expect(firstPrayer(tree[2])?.title).toBe("Various Prayers & Segulot");
   });
 
   it("labels prayer counts in Hebrew", () => {

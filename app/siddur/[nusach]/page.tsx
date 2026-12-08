@@ -81,7 +81,11 @@ export default async function NusachPage({
           </span>
         </div>
 
-        <SiddurNodeList nusachSlug={nusach.slug} nodes={landingNodes} />
+        <SiddurNodeList
+          nusachSlug={nusach.slug}
+          nodes={landingNodes}
+          openFirstPrayer
+        />
       </section>
 
       <footer className="siddur-source">

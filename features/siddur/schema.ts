@@ -305,6 +305,16 @@ export function flattenLeaves(nodes: SiddurNode[]): SiddurNode[] {
   );
 }
 
+/** First prayer in reading order, used to skip a service's contents page. */
+export function firstPrayer(node: SiddurNode): SiddurNode | null {
+  if (node.children.length === 0) return node;
+  for (const child of node.children) {
+    const first = firstPrayer(child);
+    if (first) return first;
+  }
+  return null;
+}
+
 export function countLeaves(nodes: SiddurNode[]): number {
   return nodes.reduce((sum, node) => sum + node.leafCount, 0);
 }
