@@ -331,24 +331,6 @@ export default function ZmanimTrainApp() {
             />
           )}
         </section>
-
-        <footer className="zt-foot">
-          <p>
-            Times for {locationName} from{" "}
-            <a
-              href="https://www.hebcal.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Hebcal
-            </a>
-            .
-          </p>
-          <p>
-            Halachic times vary by community — verify with your local
-            calendar.
-          </p>
-        </footer>
       </div>
     </div>
   );
