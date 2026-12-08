@@ -9880,7 +9880,7 @@ body:has(.admin-root) .cookie-backdrop {
   gap: 0.8rem;
 }
 
-/* Two brass plaques under the library hero. */
+/* Brass plaque under the library hero. */
 .library-plaques {
   display: grid;
   gap: 0.75rem;
