@@ -51,20 +51,6 @@ export default function SiddurPage() {
           ))}
         </ul>
       </section>
-
-      <footer className="siddur-source">
-        <p>
-          הטקסטים באדיבות{" "}
-          <a
-            href="https://www.sefaria.org"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ספריא <span aria-hidden="true">↗</span>
-          </a>
-          .
-        </p>
-      </footer>
     </div>
   );
 }

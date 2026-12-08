@@ -12,7 +12,6 @@ import {
 } from "@/features/siddur/schema";
 import {
   fetchSiddurTree,
-  sefariaUrlForNusach,
 } from "@/features/siddur/sefaria";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -87,20 +86,6 @@ export default async function NusachPage({
           openFirstPrayer
         />
       </section>
-
-      <footer className="siddur-source">
-        <p>
-          הטקסטים באדיבות{" "}
-          <a
-            href={sefariaUrlForNusach(nusach)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ספריא <span aria-hidden="true">↗</span>
-          </a>
-          .
-        </p>
-      </footer>
     </div>
   );
 }
