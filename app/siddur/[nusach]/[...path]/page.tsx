@@ -157,8 +157,6 @@ export default async function SiddurPathPage({
 
   return (
     <div className="container siddur-page" lang="he" dir="rtl">
-      <SiddurBreadcrumbs nusach={nusach} trail={trail} />
-
       <header className="siddur-reader-head">
         <p className="siddur-kicker">
           {nusach.heTitle}

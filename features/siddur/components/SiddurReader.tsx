@@ -37,6 +37,25 @@ const FOCUS_RATIO = 0.32;
 
 type ImmersiveMode = "none" | "native" | "overlay";
 
+/** Survives the remount that happens when another prayer is selected. */
+let retainedReaderMode: ImmersiveMode = "none";
+let retainedReaderService = "";
+let retainOnNextMount = false;
+
+function initialImmersiveMode(serviceTitle: string): ImmersiveMode {
+  if (typeof window === "undefined") return "none";
+  if (document.fullscreenElement === document.documentElement) {
+    return "native";
+  }
+  if (
+    retainedReaderMode === "overlay" &&
+    retainedReaderService === serviceTitle
+  ) {
+    return "overlay";
+  }
+  return "none";
+}
+
 interface SiddurReaderProps {
   heading: string;
   englishTitle: string;
@@ -105,7 +124,9 @@ export function SiddurReader({
     total: 1,
     progress: 0,
   });
-  const [mode, setMode] = useState<ImmersiveMode>("none");
+  const [mode, setMode] = useState<ImmersiveMode>(() =>
+    initialImmersiveMode(serviceTitle),
+  );
   const [contentsOpenAt, setContentsOpenAt] = useState<string | null>(null);
   const router = useRouter();
 
@@ -186,7 +207,8 @@ export function SiddurReader({
     const shell = shellRef.current;
     if (!shell) return;
 
-    const nativeFullscreen = document.fullscreenElement === shell;
+    const nativeFullscreen =
+      document.fullscreenElement === document.documentElement;
     if (mode === "overlay" || nativeFullscreen) {
       anchorRef.current = captureAnchor();
     } else if (mode === "native" && anchorRef.current == null) {
@@ -214,10 +236,10 @@ export function SiddurReader({
 
     if (
       document.fullscreenEnabled &&
-      typeof shell.requestFullscreen === "function"
+      typeof document.documentElement.requestFullscreen === "function"
     ) {
       try {
-        await shell.requestFullscreen();
+        await document.documentElement.requestFullscreen();
         setMode("native");
         return;
       } catch {
@@ -281,8 +303,20 @@ export function SiddurReader({
   }, []);
 
   useEffect(() => {
+    retainOnNextMount = false;
+    return () => {
+      if (!retainOnNextMount) {
+        retainedReaderMode = "none";
+        retainedReaderService = "";
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     modeRef.current = mode;
-  }, [mode]);
+    retainedReaderMode = mode;
+    retainedReaderService = serviceTitle;
+  }, [mode, serviceTitle]);
 
   useEffect(() => {
     if (!contentsOpen) return;
@@ -430,8 +464,7 @@ export function SiddurReader({
 
   useEffect(() => {
     const onChange = () => {
-      const shell = shellRef.current;
-      if (shell && document.fullscreenElement === shell) {
+      if (document.fullscreenElement === document.documentElement) {
         setMode("native");
         return;
       }
@@ -527,7 +560,7 @@ export function SiddurReader({
   return (
     <div
       ref={shellCallbackRef}
-      className={`siddur-reader-shell${mode === "overlay" ? " is-overlay" : ""}`}
+      className={`siddur-reader-shell${mode === "overlay" ? " is-overlay" : ""}${mode === "native" ? " is-native" : ""}`}
       style={shellStyle}
       data-lenis-prevent={immersive ? "" : undefined}
       role={immersive ? "dialog" : undefined}
@@ -654,7 +687,10 @@ export function SiddurReader({
                             } as CSSProperties
                           }
                           aria-current={current ? "page" : undefined}
-                          onClick={() => setContentsOpenAt(null)}
+                          onClick={() => {
+                            retainOnNextMount = mode !== "none";
+                            setContentsOpenAt(null);
+                          }}
                         >
                           <span className="siddur-contents-copy">
                             <span className="siddur-contents-he">
