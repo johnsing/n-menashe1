@@ -8,6 +8,7 @@ import {
   flattenLeaves,
   isWeekdayServiceTitle,
   prayerCountLabel,
+  prependSiddurPrayers,
   resolveSiddurPath,
   selectWeekdayPrayers,
   siddurLandingNodes,
@@ -363,6 +364,78 @@ describe("siddurServiceContents", () => {
     expect(isWeekdayServiceTitle("Weekday Mincha")).toBe(true);
     expect(isWeekdayServiceTitle("Weekday Arvit")).toBe(true);
     expect(isWeekdayServiceTitle("Shabbat Morning Services")).toBe(false);
+  });
+});
+
+describe("prependSiddurPrayers", () => {
+  const tree = buildSiddurTree(
+    [
+      {
+        titles: [{ lang: "en", text: "Preparatory Prayers" }],
+        nodes: [
+          { titles: [{ lang: "en", text: "Modeh Ani" }] },
+          { titles: [{ lang: "en", text: "Morning Blessings" }] },
+        ],
+      },
+      {
+        titles: [{ lang: "en", text: "Weekday Shacharit" }],
+        nodes: [{ titles: [{ lang: "en", text: "Petichat Eliyahu" }] }],
+      },
+      {
+        titles: [{ lang: "en", text: "The Midnight Rite" }],
+        nodes: [{ titles: [{ lang: "en", text: "LeShem Yichud" }] }],
+      },
+    ],
+    "Siddur Test",
+  );
+
+  const refs = [
+    "Siddur Test, Preparatory Prayers, Modeh Ani",
+    "Siddur Test, Preparatory Prayers, Morning Blessings",
+    "Siddur Test, The Midnight Rite, LeShem Yichud",
+  ];
+
+  it("prepends selected prayers and keeps their source refs", () => {
+    const filtered = selectWeekdayPrayers(tree);
+    const result = prependSiddurPrayers(
+      tree,
+      filtered,
+      "Weekday Shacharit",
+      refs,
+    );
+    const service = result[0];
+
+    expect(service.children.map((node) => node.title)).toEqual([
+      "Modeh Ani",
+      "Morning Blessings",
+      "LeShem Yichud",
+      "Petichat Eliyahu",
+    ]);
+    expect(service.children.slice(0, 3).map((node) => node.ref)).toEqual(refs);
+    expect(service.children[0].path).toEqual([
+      "weekday-shacharit",
+      "modeh-ani",
+    ]);
+    expect(service.children[0].depth).toBe(1);
+    expect(service.leafCount).toBe(4);
+  });
+
+  it("ignores missing refs and duplicate additions", () => {
+    const filtered = selectWeekdayPrayers(tree);
+    const once = prependSiddurPrayers(
+      tree,
+      filtered,
+      "Weekday Shacharit",
+      [...refs, "Siddur Test, Preparatory Prayers, Missing"],
+    );
+    const twice = prependSiddurPrayers(
+      tree,
+      once,
+      "Weekday Shacharit",
+      refs,
+    );
+    expect(twice[0].children).toHaveLength(4);
+    expect(twice[0].leafCount).toBe(4);
   });
 });
 

@@ -2,6 +2,7 @@ import { sanitizeSefariaHtml } from "@/lib/sefaria-html";
 import type { Nusach } from "./data/nuschaot";
 import {
   buildSiddurTree,
+  prependSiddurPrayers,
   selectWeekdayPrayers,
   type RawSiddurIndex,
   type SiddurNode,
@@ -13,6 +14,16 @@ const MAX_ATTEMPTS = 3;
 const RETRY_BASE_MS = 400;
 const RETRY_MAX_MS = 4_000;
 const REQUEST_TIMEOUT_MS = 8_000;
+
+/** Morning prayers Sefaria keeps outside Edot HaMizrach's Shacharit section. */
+const EDOT_SHACHARIT_PREPARATIONS = [
+  "Siddur Edot HaMizrach, Preparatory Prayers, Modeh Ani",
+  "Siddur Edot HaMizrach, Preparatory Prayers, Morning Blessings",
+  "Siddur Edot HaMizrach, Preparatory Prayers, Torah Blessings",
+  "Siddur Edot HaMizrach, The Midnight Rite, LeShem Yichud",
+  "Siddur Edot HaMizrach, The Midnight Rite, Tikkun Rachel",
+  "Siddur Edot HaMizrach, The Midnight Rite, Tikkun Leah",
+];
 
 type SefariaText = string | SefariaText[];
 
@@ -87,9 +98,18 @@ export async function fetchSiddurTree(
 
     // The reader intentionally exposes only weekday Shacharit, Minchah and
     // Maariv; the rest of Sefaria's siddur schema is filtered out.
-    const tree = selectWeekdayPrayers(
-      buildSiddurTree(rawNodes, nusach.sefaria),
-    );
+    const allNodes = buildSiddurTree(rawNodes, nusach.sefaria);
+    let tree = selectWeekdayPrayers(allNodes);
+
+    if (nusach.slug === "edot-hamizrach") {
+      tree = prependSiddurPrayers(
+        allNodes,
+        tree,
+        "Weekday Shacharit",
+        EDOT_SHACHARIT_PREPARATIONS,
+      );
+    }
+
     return tree.length > 0 ? tree : null;
   } catch {
     return null;

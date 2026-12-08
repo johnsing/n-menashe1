@@ -9575,8 +9575,9 @@ body:has(.admin-root) .cookie-backdrop {
   color: #ffe49a;
 }
 
-/* The fallback reading mode for browsers without element fullscreen. */
-.siddur-reader-shell.is-overlay {
+/* Immersive reading layouts: in-page overlay and native fullscreen. */
+.siddur-reader-shell.is-overlay,
+.siddur-reader-shell.is-native {
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -9591,32 +9592,19 @@ body:has(.admin-root) .cookie-backdrop {
   -webkit-overflow-scrolling: touch;
 }
 
-.siddur-reader-shell:fullscreen {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  width: 100%;
-  height: 100%;
-  padding:
-    env(safe-area-inset-top, 0px)
-    clamp(1rem, 4vw, 2.5rem)
-    max(2rem, env(safe-area-inset-bottom, 0px));
-  background: var(--bg);
-  -webkit-overflow-scrolling: touch;
-}
-
 .siddur-reader-shell.is-overlay .siddur-reader-frame,
-.siddur-reader-shell:fullscreen .siddur-reader-frame {
+.siddur-reader-shell.is-native .siddur-reader-frame {
   max-width: 760px;
   margin-inline: auto;
 }
 
 .siddur-reader-shell.is-overlay .siddur-reader-toolbar,
-.siddur-reader-shell:fullscreen .siddur-reader-toolbar {
+.siddur-reader-shell.is-native .siddur-reader-toolbar {
   top: 0;
 }
 
 .siddur-reader-shell.is-overlay .siddur-reader,
-.siddur-reader-shell:fullscreen .siddur-reader {
+.siddur-reader-shell.is-native .siddur-reader {
   margin-bottom: 0;
 }
 
@@ -9698,7 +9686,7 @@ body:has(.admin-root) .cookie-backdrop {
     clamp(1.08rem, 1rem + 0.5vw, 1.3rem) * var(--siddur-text-scale, 1)
   );
   line-height: 1.95;
-  text-align: start;
+  text-align: justify;
 }
 
 .siddur-line {
@@ -9730,25 +9718,6 @@ body:has(.admin-root) .cookie-backdrop {
 
 .siddur-line em {
   font-style: italic;
-}
-
-.siddur-reader-foot {
-  margin-top: 1.4rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid rgba(120, 90, 40, 0.25);
-  color: #6b552b;
-  font-size: 0.72rem;
-  text-align: end;
-}
-
-.siddur-reader-foot a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.siddur-reader-foot a:hover {
-  color: #352714;
 }
 
 .siddur-empty {
@@ -9880,7 +9849,7 @@ body:has(.admin-root) .cookie-backdrop {
   gap: 0.8rem;
 }
 
-/* Two brass plaques under the library hero. */
+/* Brass plaque under the library hero. */
 .library-plaques {
   display: grid;
   gap: 0.75rem;

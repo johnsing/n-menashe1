@@ -305,6 +305,85 @@ export function flattenLeaves(nodes: SiddurNode[]): SiddurNode[] {
   );
 }
 
+function findNodeByRef(
+  nodes: SiddurNode[],
+  ref: string,
+): SiddurNode | null {
+  for (const node of nodes) {
+    if (node.ref === ref) return node;
+    const found = findNodeByRef(node.children, ref);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * Move selected prayers from elsewhere in the source siddur into the start
+ * of a service. Paths are rebuilt below the service, but refs stay untouched
+ * so the reader still fetches the original Sefaria text.
+ */
+export function prependSiddurPrayers(
+  sourceTree: SiddurNode[],
+  tree: SiddurNode[],
+  serviceTitle: string,
+  refs: string[],
+): SiddurNode[] {
+  const service = tree.find((node) => node.title === serviceTitle);
+  if (!service) return tree;
+
+  const usedSlugs = new Set(service.children.map((node) => node.slug));
+  const additions: SiddurNode[] = [];
+
+  const clone = (
+    source: SiddurNode,
+    parentPath: string[],
+    depth: number,
+  ): SiddurNode => {
+    const slug = uniqueSlug(source.slug, usedSlugs);
+    usedSlugs.add(slug);
+    const path = [...parentPath, slug];
+    const children = source.children.map((child) =>
+      clone(child, path, depth + 1),
+    );
+
+    return {
+      ...source,
+      slug,
+      path,
+      depth,
+      children,
+      leafCount:
+        children.length > 0
+          ? children.reduce((sum, child) => sum + child.leafCount, 0)
+          : 1,
+    };
+  };
+
+  for (const ref of refs) {
+    const source = findNodeByRef(sourceTree, ref);
+    if (!source) continue;
+    if (service.children.some((child) => child.ref === source.ref)) continue;
+    additions.push(clone(source, service.path, service.depth + 1));
+  }
+
+  if (additions.length === 0) return tree;
+
+  const addedLeaves = additions.reduce(
+    (sum, node) => sum + node.leafCount,
+    0,
+  );
+
+  return tree.map((node) =>
+    node === service
+      ? {
+          ...service,
+          children: [...additions, ...service.children],
+          leafCount: service.leafCount + addedLeaves,
+        }
+      : node,
+  );
+}
+
 /** First prayer in reading order, used to skip a service's contents page. */
 export function firstPrayer(node: SiddurNode): SiddurNode | null {
   if (node.children.length === 0) return node;

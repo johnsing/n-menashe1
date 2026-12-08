@@ -65,25 +65,6 @@ export default function LibraryPage() {
               →
             </span>
           </Link>
-
-          <Link href="/siddur" className="parashat-plaque">
-            <span
-              className="parashat-plaque-mark"
-              aria-hidden="true"
-              lang="he"
-            >
-              ס
-            </span>
-            <span className="parashat-plaque-text">
-              <strong>Siddur</strong>
-              <small>
-                Three nuschaot — Ashkenaz, Sefard, Edot HaMizrach
-              </small>
-            </span>
-            <span className="parashat-plaque-arrow" aria-hidden="true">
-              →
-            </span>
-          </Link>
         </div>
       </header>
 
