@@ -6925,53 +6925,13 @@ a.card:active {
   background: var(--surface);
 }
 
-.site-footer-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.5rem, 4vw, 2.5rem);
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: clamp(1.75rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem);
-}
-
-@media (min-width: 760px) {
-  .site-footer-inner {
-    grid-template-columns: 1.5fr 1fr 1fr 1.25fr;
-  }
-}
-
-.footer-brand {
-  margin: 0 0 0.5rem;
-  color: var(--accent-ink);
-  font-family: var(--font-display), "Times New Roman", serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.footer-tagline {
-  max-width: 36ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.65;
-}
-
 .footer-heading {
-  margin: 0 0 0.65rem;
+  margin: 0;
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.footer-list {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .footer-link {
@@ -6983,7 +6943,7 @@ a.card:active {
   background: none;
   color: var(--fg);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.78rem;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
@@ -6995,35 +6955,43 @@ a.card:active {
   text-underline-offset: 0.2em;
 }
 
-.footer-address {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-  font-style: normal;
-}
-
-.footer-address .footer-link {
-  color: var(--fg);
-}
-
 .site-footer-bottom {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.4rem 1.25rem;
+  gap: 0.75rem 1.75rem;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 1rem clamp(1rem, 3vw, 2rem)
-    calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border);
+  /* Keep the footer clear of the fixed bottom tab bar. */
+  padding: 1.1rem clamp(1rem, 3vw, 2rem)
+    calc(5rem + env(safe-area-inset-bottom, 0px));
   color: var(--muted);
   font-size: 0.76rem;
 }
 
 .site-footer-bottom p {
   margin: 0;
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+}
+
+.footer-legal-title {
+  margin: 0;
+}
+
+.footer-legal-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* ============================================================
