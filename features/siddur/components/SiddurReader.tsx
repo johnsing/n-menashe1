@@ -8,8 +8,14 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiMaximize2, FiMinimize2 } from "react-icons/fi";
+import {
+  FiChevronDown,
+  FiMaximize2,
+  FiMinimize2,
+  FiX,
+} from "react-icons/fi";
 
 import { useDialogFocus } from "@/components/useDialogFocus";
 
@@ -17,6 +23,7 @@ import {
   getReaderPosition,
   type ReaderPosition,
 } from "../reader-progress";
+import type { SiddurContentEntry } from "../schema";
 
 const SCALE_KEY = "siddur:text-scale";
 const MIN_SCALE = 0.8;
@@ -35,6 +42,11 @@ interface SiddurReaderProps {
   englishTitle: string;
   lines: string[] | null;
   sefariaUrl: string;
+  nusachSlug: string;
+  currentPath: string;
+  serviceTitle: string;
+  serviceEnglishTitle?: string;
+  contents: SiddurContentEntry[];
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -75,6 +87,11 @@ export function SiddurReader({
   englishTitle,
   lines,
   sefariaUrl,
+  nusachSlug,
+  currentPath,
+  serviceTitle,
+  serviceEnglishTitle,
+  contents,
 }: SiddurReaderProps) {
   const scale = useSyncExternalStore(
     subscribeScale,
@@ -82,17 +99,22 @@ export function SiddurReader({
     getServerScale,
   );
   const [headerOffset, setHeaderOffset] = useState(DEFAULT_HEADER_HEIGHT);
+  const [toolbarHeight, setToolbarHeight] = useState(TOOLBAR_HEIGHT);
   const [position, setPosition] = useState<ReaderPosition>({
     current: 1,
     total: 1,
     progress: 0,
   });
   const [mode, setMode] = useState<ImmersiveMode>("none");
+  const [contentsOpenAt, setContentsOpenAt] = useState<string | null>(null);
   const router = useRouter();
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
+  const contentsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const contentsPanelRef = useRef<HTMLElement | null>(null);
   const anchorRef = useRef<number | null>(null);
   const lastAnchorRef = useRef<number | null>(null);
   const modeRef = useRef<ImmersiveMode>("none");
@@ -100,6 +122,46 @@ export function SiddurReader({
 
   const hasText = Boolean(lines && lines.length > 0);
   const immersive = mode !== "none";
+  const hasContents = contents.length > 0;
+  const contentsOpen = contentsOpenAt === currentPath;
+  const contentsId = "siddur-reader-contents";
+
+  const fitContentsPanel = useCallback(() => {
+    const panel = contentsPanelRef.current;
+    const toolbar = toolbarRef.current;
+    if (!panel || !toolbar) return;
+
+    const rect = toolbar.getBoundingClientRect();
+    const available = Math.max(180, window.innerHeight - rect.bottom - 12);
+    panel.style.maxHeight = `${Math.round(available)}px`;
+  }, []);
+
+  const centerCurrentContents = useCallback(() => {
+    const panel = contentsPanelRef.current;
+    if (!panel) return;
+
+    const list = panel.querySelector<HTMLElement>(".siddur-contents-list");
+    const current = panel.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return;
+
+    const listRect = list.getBoundingClientRect();
+    const currentRect = current.getBoundingClientRect();
+    list.scrollTop +=
+      currentRect.top -
+      listRect.top -
+      (list.clientHeight - currentRect.height) / 2;
+  }, []);
+
+  const contentsPanelCallbackRef = useCallback(
+    (node: HTMLElement | null) => {
+      contentsPanelRef.current = node;
+      if (node) {
+        fitContentsPanel();
+        centerCurrentContents();
+      }
+    },
+    [centerCurrentContents, fitContentsPanel],
+  );
 
   const captureAnchor = useCallback(() => {
     const text = textRef.current;
@@ -203,8 +265,83 @@ export function SiddurReader({
   }, []);
 
   useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return;
+
+    const update = () => {
+      const next = Math.round(toolbar.getBoundingClientRect().height);
+      setToolbarHeight((previous) => (previous === next ? previous : next));
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(toolbar);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
+
+  useEffect(() => {
+    if (!contentsOpen) return;
+
+    const close = () => setContentsOpenAt(null);
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (contentsPanelRef.current?.contains(target)) return;
+      if (contentsButtonRef.current?.contains(target)) return;
+      close();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The immersive dialog also listens for Escape on the document. Close
+      // the prayer picker first instead of leaving reading mode.
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      contentsButtonRef.current?.focus();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [contentsOpen]);
+
+  useEffect(() => {
+    if (!contentsOpen) return;
+
+    fitContentsPanel();
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        fitContentsPanel();
+      });
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    shellRef.current?.addEventListener("scroll", schedule, {
+      passive: true,
+    });
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      shellRef.current?.removeEventListener("scroll", schedule);
+    };
+  }, [contentsOpen, fitContentsPanel]);
 
   const measure = useCallback(() => {
     const text = textRef.current;
@@ -222,8 +359,8 @@ export function SiddurReader({
       ? shell.clientHeight
       : window.innerHeight;
     const topInset = immersiveNow
-      ? TOOLBAR_HEIGHT
-      : headerOffset + TOOLBAR_HEIGHT;
+      ? toolbarHeight
+      : headerOffset + toolbarHeight;
 
     const next = getReaderPosition({
       textHeight: textRect.height,
@@ -252,7 +389,7 @@ export function SiddurReader({
         ? previous
         : next,
     );
-  }, [headerOffset, mode]);
+  }, [headerOffset, mode, toolbarHeight]);
 
   useEffect(() => {
     measureRef.current = measure;
@@ -399,7 +536,10 @@ export function SiddurReader({
     >
       <div className="siddur-reader-frame">
         {hasText && (
-          <div className="siddur-reader-toolbar">
+          <div
+            ref={toolbarRef}
+            className={`siddur-reader-toolbar${contentsOpen ? " is-contents-open" : ""}`}
+          >
             <div className="siddur-toolbar-position">
               <span className="siddur-page-label">
                 <span className="siddur-page-word">עמוד</span>
@@ -426,13 +566,122 @@ export function SiddurReader({
               </div>
             </div>
 
-            <span
-              className="siddur-toolbar-title"
-              lang="he"
-              aria-hidden="true"
-            >
-              {heading}
-            </span>
+            {hasContents ? (
+              <button
+                ref={contentsButtonRef}
+                type="button"
+                className="siddur-toolbar-title siddur-contents-trigger"
+                aria-expanded={contentsOpen}
+                aria-controls={contentsId}
+                aria-label={`בחירת תפילה מתוך ${serviceTitle}`}
+                title="בחירת תפילה"
+                onClick={() =>
+                  setContentsOpenAt((open) =>
+                    open === currentPath ? null : currentPath,
+                  )
+                }
+              >
+                <span
+                  className="siddur-contents-trigger-label"
+                  lang="he"
+                >
+                  {heading}
+                </span>
+                <FiChevronDown
+                  className="siddur-contents-chevron"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <span
+                className="siddur-toolbar-title"
+                lang="he"
+                aria-hidden="true"
+              >
+                {heading}
+              </span>
+            )}
+
+            {hasContents && contentsOpen && (
+              <nav
+                ref={contentsPanelCallbackRef}
+                id={contentsId}
+                className="siddur-contents-panel"
+                aria-label={`תוכן ${serviceTitle}`}
+                lang="he"
+              >
+                <div className="siddur-contents-head">
+                  <span className="siddur-contents-head-copy">
+                    <span className="siddur-contents-head-title">
+                      {serviceTitle}
+                    </span>
+                    {serviceEnglishTitle && (
+                      <span
+                        className="siddur-contents-head-en"
+                        lang="en"
+                        dir="ltr"
+                      >
+                        {serviceEnglishTitle}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="siddur-contents-close"
+                    aria-label="סגירת בחירת תפילה"
+                    onClick={() => {
+                      setContentsOpenAt(null);
+                      contentsButtonRef.current?.focus();
+                    }}
+                  >
+                    <FiX aria-hidden="true" />
+                  </button>
+                </div>
+                <ul className="siddur-contents-list">
+                  {contents.map((entry) => {
+                    const entryKey = entry.path.join("/");
+                    const current = entryKey === currentPath;
+
+                    return (
+                      <li key={entryKey}>
+                        <Link
+                          href={`/siddur/${nusachSlug}/${entryKey}`}
+                          prefetch={false}
+                          className={`siddur-contents-link${entry.isGroup ? " is-group" : ""}`}
+                          style={
+                            {
+                              "--siddur-contents-depth": entry.depth,
+                            } as CSSProperties
+                          }
+                          aria-current={current ? "page" : undefined}
+                          onClick={() => setContentsOpenAt(null)}
+                        >
+                          <span className="siddur-contents-copy">
+                            <span className="siddur-contents-he">
+                              {entry.heTitle}
+                            </span>
+                            {entry.title !== entry.heTitle && (
+                              <span
+                                className="siddur-contents-en"
+                                lang="en"
+                                dir="ltr"
+                              >
+                                {entry.title}
+                              </span>
+                            )}
+                          </span>
+                          {current && (
+                            <span className="siddur-contents-current">
+                              כאן
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
 
             <div
               className="siddur-toolbar-controls"
